@@ -9,8 +9,8 @@ Terms: the owner (or operator) is you; the integrator is your main session, whic
 ## What you get
 - **A plan before any build.** `/draft-plan` investigates, asks you one batch of questions, and has a separate reviewer check the plan before work starts.
 - **Parallel work without collisions.** `/swarm` splits work into lanes that own separate files, each in its own worktree and PR, with one main session coordinating.
-- **Independent review of every PR.** A fresh agent that wrote none of the code reviews the exact commit and reads CI's result for it.
-- **You keep the risky calls.** Pushes to main, deploys and anything irreversible stay with you, and a merge needs your consent or a standing grant with green CI and an independent PASS.
+- **Independent review before a merge into main.** A fresh agent that wrote none of the code reviews the exact commit and reads CI's result for it.
+- **You keep the risky calls.** Pushes to main, deploys and anything irreversible stay with you, and a merge into main needs your consent or a standing grant with green CI and an independent PASS or PASS_WITH_NITS.
 - **One kit, two hosts.** The same skills and rules run on Claude Code and Codex.
 
 At a glance:
@@ -28,7 +28,7 @@ At a glance:
 | `plan-reviewer` | (agent) a plan needs its independent engineering review |
 | `swarm-lane` | (agent) one lane of a `/swarm` run does its work |
 | `swarm-reviewer` | (agent) a lane PR needs its independent review |
-| `release-reviewer` | (agent) a PR into main needs review at higher effort |
+| `release-reviewer` | (agent) a release PR, or a lane PR no later release review covers, needs review at higher effort before it merges into main |
 | `swarm-scheduler` | (agent) a multi-lane plan wants speed advice |
 | `ideate-reviewer` | (agent) an ideation plan's claims need checking against their evidence |
 
@@ -37,7 +37,7 @@ At a glance:
 2. Install gstack (recommended; see [Dependencies](#dependencies)).
 3. Place the kit for your host: [Place the kit](#place-the-kit).
 4. Run the checks in [Verify](#verify).
-5. Start with `/draft-plan <goal>` (on Codex, `$draft-plan <goal>`), or `/ideate` for an idea you have not validated yet.
+5. Start with `/draft-plan <goal>` (on Codex, `$draft-plan <goal>`), or `/ideate` (`$ideate`) for an idea you have not validated yet.
 
 ## How it works
 1. **Plan (`/draft-plan`).** Checks which tools are present, reads the project's instructions, memory, workstream record and repo state, and tests the riskiest assumption first, read-only. It asks the owner one batch of questions (a second only if an answer opens a new unknown) and never re-asks a settled one. For larger tasks a fresh reviewer scores the planning prompt before a separate agent writes the plan.

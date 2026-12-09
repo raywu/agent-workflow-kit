@@ -753,8 +753,8 @@ t24() {
     printf '%s\n' "$sec" | grep -qE "^\| \`$n\` \|" || { echo "MISSING  README.md: What you get row for \`$n\`"; fail=1; }
   done
   q=$(awk '/^## /{f=($0=="## Quick start")} f' "$M")
-  for x in '(#place-the-kit)' '(#verify)'; do printf '%s\n' "$q" | grep -qF -- "$x" || { echo "MISSING  README.md: Quick start link $x"; fail=1; }; done
-  for x in '## Place the kit' '## Verify'; do grep -qx -- "$x" "$M" || { echo "MISSING  README.md: heading $x"; fail=1; }; done
+  for x in '(#dependencies)' '(#place-the-kit)' '(#verify)'; do printf '%s\n' "$q" | grep -qF -- "$x" || { echo "MISSING  README.md: Quick start link $x"; fail=1; }; done
+  for x in '## Dependencies' '## Place the kit' '## Verify'; do grep -qx -- "$x" "$M" || { echo "MISSING  README.md: heading $x"; fail=1; }; done
 }
 
 reg() {
