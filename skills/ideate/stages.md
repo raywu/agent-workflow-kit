@@ -6,7 +6,7 @@
 - User stories (use cases): primary and secondary, prioritized by frequency, urgency, severity, existing alternatives and ease of validation.
 - Motivations and adoption barriers for each participant.
 - Impact sizing, where it applies: who is affected, how many, how often, and what it is worth or costs them, as ranges with stated assumptions and an evidence status for each number. No invented precision; if sizing would not change a decision, write "Not applicable: <reason>".
-- Goals, non-goals and guardrails. Record the founder's hard requirements and domain expertise as guardrails; they outrank web sources.
+- Goals, non-goals and guardrails. Record the founder's hard requirements and domain expertise as guardrails (a binding stack requirement for the new build goes to Open questions, quoting the founder, not here); they outrank web sources.
 - Initial hypotheses, each as a Hypothesis row in the Evidence table.
 
 ## Research the landscape
