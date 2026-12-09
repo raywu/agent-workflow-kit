@@ -49,7 +49,7 @@
         "conclusion": {
           "type": "string",
           "enum": ["success", "failure", "cancelled", "pending", "missing", "no_ci"],
-          "description": "Anything other than success is a FAIL, except no_ci. 'pending' means the verdict is not ready — return FAIL rather than guessing, and let the lane be re-reviewed. 'no_ci' means the repo has no per-PR CI at all and no run exists; the reviewer's re-run (covered_by 'rerun') is the evidence. no_ci is never a CI pass: a verdict carrying it merges only on the owner's per-PR go, never under AFK or a standing merge authorization."
+          "description": "Anything other than success is a FAIL; no_ci is allowed only under the No-CI fallback. 'pending' means the verdict is not ready — return FAIL rather than guessing, and let the lane be re-reviewed. 'no_ci' means the repo has no per-PR CI at all and no run exists; the reviewer's re-run (covered_by 'rerun') is the evidence. no_ci is never a CI pass: a verdict carrying it merges only on the owner's per-PR go, never under AFK or a standing merge authorization."
         },
         "matches_reviewed_sha": {
           "type": "boolean",
@@ -69,7 +69,7 @@
           "covered_by": {
             "type": "string",
             "enum": ["ci", "diff", "rerun", "neither"],
-            "description": "'ci' — a CI job executes it. 'diff' — the change is visible in the diff and needs no execution. 'rerun' — No-CI fallback only: the reviewer re-ran the brief's command at the verified head SHA, and the note holds the command, exit code and raw output. 'neither' — not a FAIL by itself (crawl yields, deploy markers and live-system checks legitimately land here), but it escalates to the integrator under contract §8 and must never be recorded as reviewed."
+            "description": "'ci' — a CI job executes it; never when ci.conclusion is no_ci. 'diff' — the change is visible in the diff and needs no execution. 'rerun' — No-CI fallback only: the reviewer re-ran the brief's command at the verified head SHA, and the note holds the command, exit code and raw output. 'neither' — not a FAIL by itself (crawl yields, deploy markers and live-system checks legitimately land here), but it escalates to the integrator under contract §8 and must never be recorded as reviewed."
           },
           "note": { "type": "string", "description": "Which job, or which part of the diff, or why nothing covers it." }
         }

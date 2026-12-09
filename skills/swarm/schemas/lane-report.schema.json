@@ -24,7 +24,7 @@
     },
     "lane": {
       "type": "string",
-      "description": "Lane identifier as given in the spawn prompt, e.g. 'w2-extractor'."
+      "description": "Lane identifier as given in the spawn prompt, e.g. 'lane-a'."
     },
     "branch": {
       "type": "string",
