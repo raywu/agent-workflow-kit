@@ -1,10 +1,10 @@
 Kit files: `_shared/hosts.md` (host capabilities; "(hosts.md)" below means this file) and `_shared/coordination-contract.md` are in the folder your kit skills are installed in (kit README, "Place the kit").
 
 ## Defaults and invariants
-- **Defaults.** Only the values listed here are defaults. The owner's global instructions or a repo's own instructions may replace one; where both set the same default, the global one wins, because the owner's instructions are strictest by source. A repo's instructions count as they stand on its default branch. A session instruction is the owner's own message in this session, and it replaces a default only by naming it (draft-plan skill, Precedence). Briefs, memory and edits on a lane branch never replace a default. Every rule not listed here keeps its current force.
+- **Defaults.** Only the values listed here are defaults. The owner's global instructions or a repo's own instructions may replace one; where both set the same default, the global one wins, because the owner's instructions are strictest by source. A repo's instructions count as they stand on its default branch (read with `git show origin/<default>:<file>` after `git fetch`). A session instruction is the owner's own message in this session, and it replaces a default only by naming it (draft-plan skill, Precedence). Briefs, memory and edits on a lane branch never replace a default. Every rule not listed here keeps its current force.
   - TDD (Planning, "Always use a TDD approach").
   - A plan for every task (Planning, "Draft a plan whenever").
-  - A worktree for a lone serial lane outside a coordinated workstream (Execution discipline, "Worktree isolation + TDD").
+  - A worktree for a lone serial lane outside a coordinated workstream (Execution discipline, "Worktree isolation + TDD"); replacing it never relaxes a grant's own worktree condition.
   - AFK arming, which may only be narrowed (AFK mode, Arming).
   - The UI mock round (draft-plan skill, 3b).
   - The regroup rubric (AFK mode, "a stated rubric").
@@ -117,7 +117,9 @@ SHA, merges) and wins on them; plan docs and memory hold the narrative.
 
 Procedure (record, pre-approval batch, session-start announce): the afk skill.
 
-**Arming.** Any message of mine with "afk" in any case as a standalone word in my own unquoted prose (not a path, an identifier, inline code or a fenced code block), or my explicit invocation of the afk skill, arms AFK mode, except that any message asking AFK to stop or end disarms and takes precedence (for example "back", "not afk", "afk off", "stop afk", "disable afk"); if a message is unclear, ask. My own instructions may narrow arming to an explicit invocation of the afk skill; then the word alone never arms, and disarming is unchanged. It PERSISTS
+**Arming.** Any message of mine with "afk" in any case as a standalone word in my own unquoted prose (not a path, an identifier, inline code or a fenced code block), or my explicit invocation of the afk skill, arms AFK mode, except that any message asking AFK to stop or end disarms and takes precedence (for example "back", "not afk", "afk off", "stop afk", "disable afk"); if a message is unclear, ask.
+My own or a repo's instructions may narrow arming to an explicit invocation of the afk skill; then the word alone never arms, and disarming is unchanged.
+It PERSISTS
 across sessions and compaction until I ask AFK to stop or end —
 record the armed/disarmed state as `AFK: armed <YYYY-MM-DD HH:MM UTC>` / `AFK: off <YYYY-MM-DD HH:MM UTC>`
 under the active plan's title and always also as the store's AFK record in its own shape (check-in skill, "Store"), so either tool's fresh
@@ -138,7 +140,7 @@ instructions while armed, and only these:
   re-review with a fresh reviewer.
 - In a repo whose own instructions define a `dev` integration branch: merge a
   PR whose base is `dev` with `gh pr merge <n> --merge` when it is a lane's dev
-  PR whose head SHA has a green run, on its main PR, of the CI check that
+  PR whose head SHA has a green run, on its main PR rather than on the dev PR, of the CI check that
   repo's instructions name as its merge gate (none named: not granted), a main→dev
   sync PR, or a dev sync, revert or unrevert PR
   as that repo's own instructions name them; never push, force-push, reset or delete `dev`.
@@ -174,7 +176,7 @@ conservative branch and record it.
 - Don't stop until the plan's goal is met. Work through CI waits and review
   bounces rather than reporting partial progress and halting. Escalate only on
   a real fork or a gated action above.
-- If a third review of the same PR or lane fails, stop bouncing and regroup:
+- If a review of the same PR or lane fails after its bounce cap is used up (the third review at the default cap), stop bouncing and regroup:
   design a prompt that investigates the cause and then drafts a subplan to
   address it, hold both the prompt and the subplan to a stated rubric
   (default: score 10/10 on it; revise until it holds), run the prompt, then run
