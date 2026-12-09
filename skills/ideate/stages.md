@@ -12,7 +12,7 @@
 - Cover only the areas the open decision needs; the list below is a menu.
 - Direct and indirect competitors, workarounds, adjacent products, open-source projects, commercial APIs and managed services, standards and regulations, pricing and business models, distribution approaches, public evidence of adoption and satisfaction.
 - Use the offering table in research.md. Competitors can be partners or resale channels, not only threats; state what would differentiate the founder's product.
-- Existence of competitors is not demand. Look for behaviour (reviews over time, active communities, paid tiers that persist), and label what you find.
+- Look for behaviour as evidence of demand (reviews over time, active communities, paid tiers that persist), and label what you find.
 - End with a shortlist of at most three offerings the founder can test firsthand, chosen for access, cost and the founder's geography.
 - If an existing offering already meets the goal, say so first and recommend adopting it; the plan can end there.
 
@@ -24,7 +24,7 @@
 - Reusing source code is not sharing a running production service: decide isolation, separate credentials, operational dependencies and failure propagation explicitly.
 
 ## Explore solution architectures
-- Two or three materially different approaches, drawn from: adopt an existing product, partner or resell, no-code or concierge, open-source integration, managed services, lightweight custom, fuller custom. Do not re-propose a Rejected option unless its revisit trigger fired.
+- Two or three materially different approaches, drawn from: adopt an existing product, partner or resell, no-code or concierge, open-source integration, managed services, lightweight custom, fuller custom.
 - Compare in one table: user experience, effort, security and privacy, reliability, operating cost, maintenance, scalability, platform dependency, compliance, reversibility.
 - Recommend one, and name the evidence that would change it.
 - Put modular boundaries around uncertain or replaceable dependencies. Heavy architecture is a gated later option; start with the smallest interface over what exists.

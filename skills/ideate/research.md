@@ -9,7 +9,7 @@ Research until the open decision can be made, then stop. Budget: a reversible ch
 - Check that the product, feature and price actually match the use case and the founder's geography.
 - Record retrieval dates for anything time-sensitive (prices, policies, availability).
 - State plainly when no hands-on test was done.
-- Never fabricate adoption figures, implementation details, prices or results. If you cannot reach a source, record "not accessed" and keep the claim at its current status.
+- Never fabricate adoption figures, implementation details, prices or results. If you cannot reach a source, record "not accessed" and keep the claim at its current status. Inherited records follow "Inherited research" below.
 
 ## Offering table (one row per relevant offering)
 | Offering | What it does | How it works | Who it serves | Pricing and availability (date) | Strengths | Weaknesses | Security and privacy | Worth learning from | Test / buy / integrate / reuse? |
@@ -25,4 +25,4 @@ Records inherited from an earlier session or another person keep their recorded 
 5. Status: what you read is Code reviewed; what runs in production per the founder is Hypothesis until observed (Documented only when there is documentation).
 
 ## Generating alternatives
-Draw options from several categories, not one; check new options against the Rejected rows; when the founder asks for many ideas, keep a list of earlier ones and avoid repeats.
+Draw options from several categories, not one; check new options against the Rejected rows (SKILL.md, Decisions); when the founder asks for many ideas, keep a list of earlier ones and avoid repeats.

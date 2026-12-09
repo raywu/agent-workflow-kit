@@ -3,6 +3,7 @@
 ## Master plan (docs/ideation/<slug>.md)
 Keep it one self-contained file. Edit sections in place; append to Log. Start with only Immediate next actions, Product thesis, Goals and non-goals, Guardrails, Decision register and Log; add a section when a stage first produces content for it.
 
+~~~markdown
 # <Product> ideation plan
 Updated: <YYYY-MM-DD> | Focus: <stage(s)> | Next: <one line>
 
@@ -66,14 +67,14 @@ Updated: <YYYY-MM-DD> | Focus: <stage(s)> | Next: <one line>
 
 ## Log
 - <YYYY-MM-DD> <what changed and why; which decisions it touched>
+~~~
 
 ## Decision register rules
 | Decision | Status | Rationale | Evidence | Revisit trigger |
 |---|---|---|---|---|
 | <what was decided> | Agreed / Proposed / Deferred / Rejected | <why; "supersedes <row>" if it replaces one> | <evidence, with status> | <what would change it> |
 
-Status meanings: Agreed = the founder approved it in their own words. Proposed = the agent's recommendation, not yet approved. Deferred = parked with a revisit trigger. Rejected = considered and dropped, reason kept.
-Kept outside the register: Working assumptions (the agent proceeded on these) and Open questions and decisions (no decision yet). Prototypes holds each mock's link and revision so a fresh session finds the approved one.
+Status meanings and the lists kept outside the register: SKILL.md, "Decisions". Prototypes holds each mock's link and revision so a fresh session finds the approved one.
 
 ## Validation milestone
 ### <M-id> <name>
