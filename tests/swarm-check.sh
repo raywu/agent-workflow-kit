@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regression checks for the /swarm skill text. Usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23]
+# Regression checks for the /swarm skill text. Usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24]
 set -u
 D="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 S="$D/skills/swarm/SKILL.md"; L="$D/agents/swarm-lane.md"; R="$D/agents/swarm-reviewer.md"
@@ -739,6 +739,24 @@ t23() {
   n=$(grep -c '^~~~' "$I/templates.md"); [ "$n" = 2 ] || { echo "COUNT    skills/ideate/templates.md: $n fence lines, expected 2"; fail=1; }
 }
 
+t24() {
+  local M="$D/README.md" sec q n x
+  nofile "$M" 'What you get' && return 0
+  for x in '## What you get' '## Quick start'; do
+    n=$(grep -cx -- "$x" "$M"); [ "$n" = 1 ] || { echo "COUNT    README.md: '$x' x$n, expected 1"; fail=1; }
+  done
+  awk '/^## What you get$/{w=NR} /^## Quick start$/{q=NR} /^## How it works$/{h=NR} END{exit !(w && q && h && w<h && q<h)}' "$M" \
+    || { echo "ORDER    README.md: What you get and Quick start must come before How it works"; fail=1; }
+  sec=$(awk '/^## /{f=($0=="## What you get")} f' "$M")
+  for x in "$D"/skills/*/ "$D"/agents/*.md; do
+    n=$(basename "$x" .md); [ "$n" = _shared ] && continue
+    printf '%s\n' "$sec" | grep -qE "^\| \`$n\` \|" || { echo "MISSING  README.md: What you get row for \`$n\`"; fail=1; }
+  done
+  q=$(awk '/^## /{f=($0=="## Quick start")} f' "$M")
+  for x in '(#place-the-kit)' '(#verify)'; do printf '%s\n' "$q" | grep -qF -- "$x" || { echo "MISSING  README.md: Quick start link $x"; fail=1; }; done
+  for x in '## Place the kit' '## Verify'; do grep -qx -- "$x" "$M" || { echo "MISSING  README.md: heading $x"; fail=1; }; done
+}
+
 reg() {
   local self="${BASH_SOURCE[0]}" a n
   a=$(grep -E '^  all\)' "$self" | grep -oE 't[0-9]+')
@@ -755,9 +773,9 @@ reg() {
 }
 
 case "${1:-all}" in
-  t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23) "$1" ;;
-  all) reg; t1; t2; t3; t4; t5; t6; t7; t9; t10; t11; t12; t13; t14; t15; t16; t17; t18; t19; t20; t21; t22; t23 ;;
-  *) echo "usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23]"; exit 2 ;;
+  t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24) "$1" ;;
+  all) reg; t1; t2; t3; t4; t5; t6; t7; t9; t10; t11; t12; t13; t14; t15; t16; t17; t18; t19; t20; t21; t22; t23; t24 ;;
+  *) echo "usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24]"; exit 2 ;;
 esac
 [ "$fail" -eq 0 ] && echo "OK ${1:-all}"
 exit "$fail"
