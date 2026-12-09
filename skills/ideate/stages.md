@@ -3,8 +3,9 @@
 ## Frame the opportunity
 - Concept and intended outcome; problem statement; existing workarounds.
 - Participants: purchaser, user, beneficiary and anyone else affected, when they differ.
-- Use cases: primary and secondary, prioritized by frequency, urgency, severity, existing alternatives and ease of validation.
+- User stories (use cases): primary and secondary, prioritized by frequency, urgency, severity, existing alternatives and ease of validation.
 - Motivations and adoption barriers for each participant.
+- Impact sizing, where it applies: who is affected, how many, how often, and what it is worth or costs them, as ranges with stated assumptions and an evidence status for each number. No invented precision; if sizing would not change a decision, write "Not applicable: <reason>".
 - Goals, non-goals and guardrails. Record the founder's hard requirements and domain expertise as guardrails; they outrank web sources.
 - Initial hypotheses, each as a Hypothesis row in the Evidence table.
 
@@ -20,20 +21,20 @@
 - Ask about and look for: repos, libraries, internal services, infrastructure, deploy and monitoring, prior experiments, suppliers, manufacturing, channels, domain expertise, a collaborator's prototype.
 - Verify each claimed asset exists and is current (resolves, builds, version and security releases) before the plan depends on it.
 - With repo access, read source, dependencies, docs and tests, not the description. Record file anchors.
-- Classify each component: Reuse unchanged / Reuse with adaptation / Replace / Build new / Defer.
-- Reusing source code is not sharing a running production service: decide isolation, separate credentials, operational dependencies and failure propagation explicitly.
+- Classify each asset the product would use: Reuse unchanged / Reuse with adaptation / Replace / Build new / Defer.
+- Reusing an asset is not sharing a running production service: when the product would share one, record that as a risk (what else fails if it fails) for the build plan, which designs the isolation.
 
-## Explore solution architectures
+## Compare solution approaches
 - Two or three materially different approaches, drawn from: adopt an existing product, partner or resell, no-code or concierge, open-source integration, managed services, lightweight custom, fuller custom.
 - Compare in one table: user experience, effort, security and privacy, reliability, operating cost, maintenance, scalability, platform dependency, compliance, reversibility.
 - Recommend one, and name the evidence that would change it.
-- Put modular boundaries around uncertain or replaceable dependencies. Heavy architecture is a gated later option; start with the smallest interface over what exists.
+- Stay at the product level: name the existing products, services or assets an approach would adopt or reuse, and any new-build part only by category (for example "a booking page"), never a tech stack, framework, language, database, hosting or component design; the build plan chooses those. Heavy custom builds are a gated later option; start with the smallest approach over what exists.
 - When rebuilding an existing system, its current behaviour is the baseline to match.
 - When a complexity question can be settled by real usage data ("do we still need X?"), ask for the data before reasoning about it.
 
 ## Validate feasibility and risks
 - List the assumptions that must hold; investigate the riskiest first.
-- Technical capability; API limits and platform policies and terms; storage, browser and mobile limits; security vulnerabilities; privacy; abuse scenarios; operational failure modes; legal and regulatory constraints; manufacturing and supplier constraints; long-term maintenance.
+- Technical capability (can it be done at all, with what exists or with a build); platform policies, terms and usage limits; device limits users would feel; security vulnerabilities; privacy; abuse scenarios; operational failure modes; legal and regulatory constraints; manufacturing and supplier constraints; long-term maintenance.
 - Feasible, permitted, reliable and viable are four claims; status each one.
 - Security: data minimization, who sees what, abuse and harassment paths, rate limits, revocation. Gate credentials, data leaving the system and recurring spend at the latest step that needs them, and say what each gate does not block.
 - Test safely: live tests only with consenting test participants or the founder's own accounts.
