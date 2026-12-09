@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regression checks for the /swarm skill text. Usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22]
+# Regression checks for the /swarm skill text. Usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23]
 set -u
 D="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 S="$D/skills/swarm/SKILL.md"; L="$D/agents/swarm-lane.md"; R="$D/agents/swarm-reviewer.md"
@@ -542,7 +542,7 @@ t22() {
   has "$M" 'AFK turns on when one of your own messages uses the word "afk"'
   has "$M" '`/roadmap` needs Linear; without it, it gives only a provisional order.'
   has "$M" 'Once placed, the rules apply to every session in every project'
-  has "$M" "| grep -oE '\\b(draft-plan|swarm|roadmap|integrator|worker|check-in|afk):' | sort | uniq -c"
+  has "$M" "| grep -oE '\\b(draft-plan|swarm|roadmap|integrator|worker|check-in|afk|ideate):' | sort | uniq -c"
   has "$M" 'it is not a personal-data or secrets scan'
   has "$M" 'an invariant can only be tightened, and only in your global instructions'
   has "$M" 'No instruction changes them: edit those files in a fork, and never make a reviewer weaker than its lane.'
@@ -553,10 +553,28 @@ t22() {
   hasnt "$M" '"Defaults and invariants" says how they may change'
 }
 
+t23() {
+  local I="$D/skills/ideate" H="$D/skills/_shared/hosts.md" M="$D/README.md" f
+  for f in SKILL.md stages.md research.md templates.md; do nofile "$I/$f" 'ideate file' || true; done
+  hasre_fm "$I/SKILL.md" '^name: ideate$'
+  has "$I/SKILL.md" 'Before recommending a go that commits real money'
+  hasnt "$I/SKILL.md" 'is a proposed capability'
+  has "$D/skills/_shared/roles/ideate-reviewer.md" 'Relative paths in this file resolve from this file'
+  has "$D/skills/_shared/roles/ideate-reviewer.md" 'list claims whose status is higher than their evidence'
+  hasre_fm "$D/agents/ideate-reviewer.md" '^model: opus$'; hasre_fm "$D/agents/ideate-reviewer.md" '^effort: medium$'
+  hasre "$H" '^\| web-research \|'
+  has "$H" 'ideate-reviewer opus/medium'
+  has "$H" 'ideate-reviewer medium'
+  has "$H" 'Reviewers (swarm-reviewer, release-reviewer, plan-reviewer, ideate-reviewer)'
+  has "$M" '`check-in`, `afk`, `ideate`'
+  has "$M" 'All 8 skills'
+  has "$M" 'and 6 agents appear'
+}
+
 case "${1:-all}" in
-  t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22) "$1" ;;
-  all) t1; t2; t3; t4; t5; t6; t7; t9; t10; t11; t12; t13; t14; t15; t16; t17; t18; t19; t20; t21; t22 ;;
-  *) echo "usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22]"; exit 2 ;;
+  t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23) "$1" ;;
+  all) t1; t2; t3; t4; t5; t6; t7; t9; t10; t11; t12; t13; t14; t15; t16; t17; t18; t19; t20; t21; t22; t23 ;;
+  *) echo "usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23]"; exit 2 ;;
 esac
 [ "$fail" -eq 0 ] && echo "OK ${1:-all}"
 exit "$fail"
