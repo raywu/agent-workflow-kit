@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "scheduler-advice",
+  "type": "object",
+  "required": ["verdict", "critical_path", "advice", "owner_checkpoints", "pending-workstream-writes"],
+  "additionalProperties": false,
+  "if": {"properties": {"verdict": {"const": "NO_ADVICE"}}, "required": ["verdict"]},
+  "then": {"required": ["reason"]},
+  "properties": {
+    "verdict": {"enum": ["ON_TRACK", "SPEEDUP_AVAILABLE", "BLOCKED_ON_OWNER", "NO_ADVICE"]},
+    "reason": {"type": "string"},
+    "critical_path": {"type": "array", "items": {"type": "string"}},
+    "advice": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "action", "saves", "risk", "gates_unchanged"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "kind": {"enum": ["parallelize", "provisional_base", "cadence", "pipeline_review", "frozen_sha_checks", "owner_preview", "ci_polling", "other"]},
+          "action": {"type": "string"},
+          "saves": {"type": "string"},
+          "risk": {"type": "string"},
+          "gates_unchanged": {"const": true}
+        }
+      }
+    },
+    "owner_checkpoints": {"type": "array", "items": {"type": "string"}},
+    "pending-workstream-writes": {"type": "array", "maxItems": 0}
+  }
+}

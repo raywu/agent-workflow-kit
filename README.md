@@ -1,0 +1,74 @@
+# agent-workflow-kit
+
+A portable set of workflow skills, role agents and always-loaded rules for planning, running and reviewing multi-lane agent work. It runs on Claude Code and on Codex. Skills: `draft-plan`, `swarm`, `roadmap`, `integrator`, `worker`, `check-in`, `afk`. Agents (Claude): the lane, reviewer, release reviewer, plan reviewer and scheduler roles. Rules: `rules/workflow.md`.
+
+Skills name capabilities (for example `ask-owner`, `spawn-role`, `plan-review`); `skills/_shared/hosts.md` maps each one to the tool your host uses.
+
+Terms: the owner (or operator) is you; the integrator is your main session, which coordinates the work and is the only one that writes the workstream record; a lane is one piece of work, parallel or serial, with its own files, branch and PR.
+
+## How it works
+1. **Plan (`/draft-plan`).** Checks which tools are present, reads the project's instructions, memory, workstream record and repo state, and tests the riskiest assumption first, read-only. It asks the owner one batch of questions (a second only if an answer opens a new unknown) and never re-asks a settled one. For larger tasks a fresh reviewer scores the planning prompt before a separate agent writes the plan.
+2. **Mock (UI work only; a default).** An interactive mock the owner can open on the device they review on (default: their phone), revised round by round, and every approval request carries its URL. A mock that changes an existing screen is built from the live product's own code path, not a copy; only a screen a fresh subagent confirms is brand-new skips that. Each piece of feedback is either a mock bug or a product rule recorded in the plan. The approved mock becomes the acceptance check for what changes; the live product stays the check for the rest, through a parity check that must also be seen to fail on a deliberate mismatch.
+3. **Review the plan.** `plan-reviewer` runs gstack's `/autoplan` engineering review unattended and never approves (without gstack, a labelled FALLBACK review). Plans with 2+ lanes also get speed advice from `swarm-scheduler`. Plans that change architecture, a security boundary or operator instructions can also get a read-only outside voice: a review by a CLI from a different model family, as advice that never replaces the eng review. A plan is ready only when 9 readiness checks pass: up to 3 review rounds per approach (a default), then a regroup onto a smaller or different subplan with up to 2 fresh rounds.
+4. **Commit to the plan.** Output: the next action, a verdict per check, the plan. The main session records the workstream as planned (a subagent hands that write back instead). Planning never authorizes implementation; execute mode goes only as far as authorization already given.
+5. **Build with TDD.** Tests first (a default), and each lane works in its own git worktree (a default only for a lone serial lane outside a coordinated workstream; every lane in a coordinated workstream, and every reviewer, always gets its own). A local run is a smoke test; the evidence is CI passing on the final pushed commit.
+6. **Independent review, then the owner.** The PR's head commit is verified first. A fresh reviewer that wrote none of the code checks out exactly that commit, runs `/review` read-only and reads CI's result for it; FAIL needs a concrete failure scenario. Release PRs into main, and lane PRs into main that no later release review covers, get `release-reviewer` at higher effort. "Dev QA passed" is recorded only in the owner's words, and a merge to main needs the owner's consent, `/swarm`'s standing merge authorization, or an AFK grant.
+7. **Parallel lanes (`/swarm`).** One integrator session owns the coordination doc. Lanes never share files, start in waves as their dependencies merge (at most 4 at once, unless the operator opts in to more for that cycle), and each PR is reviewed as soon as its CI passes. Each lane gets two attempts by default, one counter across every retry path (your instructions may change the number, never remove the cap); then the integrator takes it over or files it as a queue item. Merges go one at a time. `/integrator` + `/worker` is the same model across separate sessions.
+8. **Above and around it.** `/roadmap` orders open Linear workstreams with the owner and changes nothing until the order is approved. `/check-in` keeps each workstream's state (Linear or `docs/workstreams.md`), with gh as the source of truth for PR and CI facts. `/afk` grants a fixed set of actions while the owner is away (merging a PR only with green CI and an independent PASS or PASS_WITH_NITS at the same commit); pushes to main, deploys and anything irreversible stay gated. AFK turns on when one of your own messages uses the word "afk" (or you invoke `/afk`), stays on across sessions until you say "back" or "afk off", and is per repo; your instructions may narrow arming to an explicit `/afk` only.
+
+Role models and effort are pinned per host in the `role-pins` row of `skills/_shared/hosts.md`.
+
+## Dependencies
+gstack, impeccable and Linear are each looked up in the `dependencies` row of `skills/_shared/hosts.md`, which also gives each install command.
+
+gstack setup, by host:
+1. Claude Code: `git clone --depth 1 https://github.com/garrytan/gstack.git ~/.claude/skills/gstack && cd ~/.claude/skills/gstack && ./setup --host claude`. If you sync `~/.claude/settings.json` across machines, add `--no-timeline-stop-hook` (gstack saves this choice per machine, so pass it on each machine's first setup; on an existing install, re-run `./setup --host claude --no-timeline-stop-hook` to remove the hook). On first setup also pass `--no-plan-tune-hooks`, and never pass `--team`: plan-tune hooks and team mode both write hooks into settings.json. A re-run does not remove plan-tune hooks, even with `--no-plan-tune-hooks`; to remove them, from the gstack folder run `bin/gstack-settings-hook remove-source --source plan-tune-cathedral` and `bin/gstack-settings-hook remove-source --source auq-error-fallback`.
+2. Codex only: `git clone --depth 1 https://github.com/garrytan/gstack.git ~/gstack && cd ~/gstack && ./setup --host codex` (a clone under `~/.claude/skills` is also loaded by Claude Code). Keep the `~/gstack` clone: Codex runs gstack from it. Codex support in gstack is experimental.
+3. Both tools: one clone in `~/.claude/skills/gstack`; run `./setup --host claude` (with `--no-timeline-stop-hook` if you sync settings, as in step 1) and `./setup --host codex` there. In this layout, ignore the note from the Codex run that tells you to move the clone to `~/gstack`: it is meant for Codex-only installs, and moving it removes gstack from Claude Code.
+
+impeccable setup (UI work): `npx impeccable install --scope=global --providers=claude` for Claude Code, `npx impeccable install --scope=global --providers=codex` for Codex, or `--providers=claude,codex` for both. It needs Node for `npx` and installs into `~/.claude/skills` (Claude Code) and `~/.agents/skills` (Codex). It offers a design hook: on Claude Code it goes into `~/.claude/settings.json` (mind this if you sync that file); on Codex, approve it in `/hooks`. Telemetry is on by default; `npx impeccable telemetry off` turns it off.
+
+Optional: add the Linear MCP server; the command for each host is in the `dependencies` row of `skills/_shared/hosts.md`.
+
+- gstack: recommended (`/review`, `/autoplan`, `/browse`). Without it, reviews still run but are labelled FALLBACK and are never reported as `/review` or `/autoplan`.
+- impeccable: recommended for UI work (`/impeccable`). Without it, /draft-plan's UI steps use any installed design skill, labelled FALLBACK.
+- Linear: optional. Without it, the check-in skill keeps workstream state in the tracked file `docs/workstreams.md`, with the same metadata and rules. `/roadmap` needs Linear; without it, it gives only a provisional order.
+- Outside voice: optional; needs a CLI from a different model family than your host (the `outside-voice` row of `skills/_shared/hosts.md`). It sends the plan and gives that model read access to your files, so it runs per plan on your consent, or every time once you accept that by adding the standing opt-in line that row's Rules entry gives, naming the CLIs you accept, to your own global instructions; remove the line to revoke it. Without such a CLI, the eng review stands alone and the skip is recorded as FALLBACK.
+
+## Place the kit
+Do the half for the tool you use; do both if you use both. `<kit>` is the path of this checkout.
+
+Once placed, the rules apply to every session in every project: a plan for each new task, tests first, worktrees, explicit confirmation before a commit, push or merge, and saying "check in" runs the check-in skill.
+
+### Claude Code
+1. Copy or symlink each folder in `<kit>/skills/` into `~/.claude/skills/`, and each file in `<kit>/agents/` into `~/.claude/agents/`. The agents read their role files from `~/.claude/skills/_shared/roles/` by absolute path, so the skills must be at user scope (`~/.claude/skills/`), not in a project's `.claude/skills/`.
+2. Append this line to `~/.claude/CLAUDE.md`: `@<kit>/rules/workflow.md`
+
+### Codex
+1. Copy (real copies, no symlinks) each folder in `<kit>/skills/` into `~/.agents/skills/`.
+2. Copy `<kit>/rules/workflow.md` to `~/.codex/AGENTS.md`, or append it if that file already exists. Keep the result under 32768 bytes.
+3. Never place the kit's skills into both `~/.codex/skills` and `~/.agents/skills`; use `~/.agents/skills` only. gstack setup puts its own Codex skills in `~/.codex/skills` (the `gstack-*` entries, plus its runtime folder `~/.codex/skills/gstack`); leave them there.
+
+On Codex, `/x` means `$x`.
+
+Then run the Verify section below and report each result.
+
+## Verify
+Run these after placing the kit and report each result.
+
+- **V1 Claude.** `ls -la ~/.claude/skills ~/.claude/agents`. Then ask Claude "List your available skills and agents". All 7 skills (`draft-plan`, `swarm`, `roadmap`, `integrator`, `worker`, `check-in`, `afk`) and 5 agents appear, and `draft-plan` appears once.
+- **V2 Codex.** `codex debug prompt-input | grep -oE '\b(draft-plan|swarm|roadmap|integrator|worker|check-in|afk):' | sort | uniq -c` shows each skill once (the rules text also names them, so a plain grep finds more). Or ask Codex "List your available skills".
+- **V3 Portability.** From the kit checkout, run `bash tests/leak-check.sh`. It checks the kit's own files (not other installed skills) for host-specific tool names, old skill names and absolute home paths; it is not a personal-data or secrets scan. It prints `OK leak-check`.
+- **V4 Rules.** Claude: ask "Quote the first line under AFK mode". Codex: the AGENTS.md text appears in `codex debug prompt-input`, and `wc -c` of it is under 32768.
+- **V5 Optional deps.** Report which gstack, impeccable and Linear features are present, using the `dependencies` row of `skills/_shared/hosts.md`.
+
+## Customize
+- **Override, don't edit.** Leave the kit files as they are and put your preferences in your own global or repo instructions. What you may replace, and how, is in the workflow rules' "Defaults and invariants". Where your global and a repo's instructions both set a default, the global one wins; a message in the session replaces a default only by naming it; an invariant can only be tightened, and only in your global instructions.
+- **Claude Code.** Your `CLAUDE.md` files sit outside the kit, so `git pull` in the kit stays clean and your overrides survive it. With symlinks, an update is live at once; if you copied instead, re-copy the skills and agents after each update.
+- **Codex.** `~/.codex/AGENTS.md` holds the appended kit block, from its first line (`Kit files:`) to the end of the file. Keep your own lines above that block; on update, replace only the block and re-copy the skills folders. The whole file stays under 32768 bytes (V4).
+- **Role models and effort** live in the role files and the `role-pins` row of `skills/_shared/hosts.md`. No instruction changes them: edit those files in a fork, and never make a reviewer weaker than its lane.
+- **Fork.** Change a default where "Defaults and invariants" points, update any pin on that text in `tests/swarm-check.sh` in the same commit, and run `bash tests/swarm-check.sh`, `bash tests/swarm-check.sh t8` and `bash tests/leak-check.sh`. A pin on an invariant guards a guarantee: keep it. Host tool names go only in `skills/_shared/hosts.md`. Take upstream changes with `git merge`; expect conflicts only where you edited kit text.
+- **Update.** After `git pull` or an upstream merge, re-copy whatever you copied (both hosts, above), then run Verify.
+
+## License
+MIT, see `LICENSE`.

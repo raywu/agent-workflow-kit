@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Swarm reviewer verdict",
+  "description": "What a reviewer subagent returns after reviewing one lane PR. Pass as the host's `validated-report` schema. The reviewer reads structure and reads CI's execution; it runs neither the lane's code nor a fix (except the No-CI fallback re-run of acceptance commands). Read-and-report only: it never pushes changes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pr_url", "lane", "reviewed_sha", "verdict", "findings", "ci", "criteria_coverage", "ownership_respected", "review_completed"],
+  "properties": {
+    "pr_url": { "type": "string" },
+    "lane": { "type": "string" },
+    "reviewed_sha": {
+      "type": "string",
+      "description": "Head SHA actually checked out and reviewed. A verdict without this cannot be reconciled after a force-push, and Cycle state rows are hints rather than truth precisely because this can go stale."
+    },
+    "verdict": {
+      "type": "string",
+      "enum": ["PASS", "PASS_WITH_NITS", "FAIL"],
+      "description": "PASS_WITH_NITS merges; nits become queue rows. FAIL requires at least one finding with a concrete failure scenario — 'looks risky' is not a FAIL."
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "severity", "summary", "failure_scenario"],
+        "properties": {
+          "file": { "type": "string" },
+          "line": { "type": ["integer", "null"] },
+          "severity": { "type": "string", "enum": ["blocker", "major", "nit"] },
+          "summary": { "type": "string" },
+          "failure_scenario": {
+            "type": "string",
+            "description": "Concrete inputs or state leading to wrong output or a crash. This field is what separates a FAIL from an opinion."
+          }
+        }
+      }
+    },
+    "ci": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "CI is the execution half of the oracle: it ran on a machine with no access to the lane's local state, so it cannot pass on leftovers. The reviewer reads this rather than re-running anything, except under the No-CI fallback (roles/swarm-reviewer.md), where conclusion is no_ci.",
+      "required": ["run_head_sha", "conclusion", "matches_reviewed_sha"],
+      "properties": {
+        "run_url": { "type": ["string", "null"] },
+        "run_head_sha": {
+          "type": ["string", "null"],
+          "description": "The SHA CI actually ran. null when no run was found."
+        },
+        "conclusion": {
+          "type": "string",
+          "enum": ["success", "failure", "cancelled", "pending", "missing", "no_ci"],
+          "description": "Anything other than success is a FAIL, except no_ci. 'pending' means the verdict is not ready — return FAIL rather than guessing, and let the lane be re-reviewed. 'no_ci' means the repo has no per-PR CI at all and no run exists; the reviewer's re-run (covered_by 'rerun') is the evidence. no_ci is never a CI pass: a verdict carrying it merges only on the owner's per-PR go, never under AFK or a standing merge authorization."
+        },
+        "matches_reviewed_sha": {
+          "type": "boolean",
+          "description": "Whether run_head_sha equals reviewed_sha. false is sufficient for FAIL on its own: a green run on an earlier commit is the most likely way a lane looks verified while its final push is untested."
+        }
+      }
+    },
+    "criteria_coverage": {
+      "type": "array",
+      "description": "One entry per acceptance criterion in the brief. The reviewer does not execute criteria, except under the No-CI fallback ('rerun') — it states which oracle covers each, so an uncovered one is visible instead of assumed.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["criterion", "covered_by", "note"],
+        "properties": {
+          "criterion": { "type": "string" },
+          "covered_by": {
+            "type": "string",
+            "enum": ["ci", "diff", "rerun", "neither"],
+            "description": "'ci' — a CI job executes it. 'diff' — the change is visible in the diff and needs no execution. 'rerun' — No-CI fallback only: the reviewer re-ran the brief's command at the verified head SHA, and the note holds the command, exit code and raw output. 'neither' — not a FAIL by itself (crawl yields, deploy markers and live-system checks legitimately land here), but it escalates to the integrator under contract §8 and must never be recorded as reviewed."
+          },
+          "note": { "type": "string", "description": "Which job, or which part of the diff, or why nothing covers it." }
+        }
+      }
+    },
+    "ownership_respected": {
+      "type": "boolean",
+      "description": "Whether the diff stays inside the lane's ownership row, which /review alone does not know about. false is a finding regardless of code quality."
+    },
+    "out_of_scope_files": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "review_completed": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Which parts of the review actually ran. A review skill that dispatches its own subagents may be unable to from inside a subagent and still report completion, so the reviewer states this rather than the caller assuming it.",
+      "required": ["review_skill_ran", "skipped"],
+      "properties": {
+        "review_skill_ran": { "type": "boolean" },
+        "skipped": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Named sub-checks that did not run, each with its reason. Empty array means everything ran."
+        }
+      }
+    }
+  }
+}

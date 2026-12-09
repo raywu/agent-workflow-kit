@@ -1,0 +1,562 @@
+#!/usr/bin/env bash
+# Regression checks for the /swarm skill text. Usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22]
+set -u
+D="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+S="$D/skills/swarm/SKILL.md"; L="$D/agents/swarm-lane.md"; R="$D/agents/swarm-reviewer.md"
+fail=0
+# has/hasnt match literal text (-F), one line only; hasre/hasnt_re take a regex; hasnt_i is case-insensitive,
+# hasnt_ire is case-insensitive regex. hasnt* read grep's exit: 0 = PRESENT (fail), 1 = ok, other = ERROR (fail).
+# hasre_fm checks a regex inside the frontmatter only (between the first two '---' lines).
+nofile(){ [ -f "$1" ] || { echo "NOFILE   ${1#"$D"/}: cannot check '$2'"; fail=1; return 0; }; return 1; }
+has()      { nofile "$1" "$2" && return 0; grep -qF -- "$2" "$1" || { echo "MISSING  ${1#"$D"/}: $2"; fail=1; }; }
+hasre()    { nofile "$1" "$2" && return 0; grep -qE -- "$2" "$1" || { echo "MISSING  ${1#"$D"/}: $2"; fail=1; }; }
+absent()   { local rc="$1" f="$2" w="$3"; case "$rc" in 0) echo "PRESENT  ${f#"$D"/}: $w"; fail=1;; 1) ;; *) echo "ERROR    ${f#"$D"/}: grep failed (exit $rc) checking '$w'"; fail=1;; esac; }
+hasnt()    { nofile "$1" "$2" && return 0; grep -qF -- "$2" "$1" 2>/dev/null; absent $? "$1" "$2"; }
+hasnt_re() { nofile "$1" "$2" && return 0; grep -qE -- "$2" "$1" 2>/dev/null; absent $? "$1" "$2"; }
+hasnt_i()  { nofile "$1" "$2" && return 0; grep -qiF -- "$2" "$1" 2>/dev/null; absent $? "$1" "$2"; }
+hasnt_ire(){ nofile "$1" "$2" && return 0; grep -qiE -- "$2" "$1" 2>/dev/null; absent $? "$1" "$2"; }
+hasre_fm() { nofile "$1" "$2" && return 0; awk 'NR==1&&$0!="---"{exit} /^---$/{c++; if(c==2)exit; next} c==1' "$1" | grep -qE -- "$2" || { echo "MISSING  ${1#"$D"/}: frontmatter $2"; fail=1; }; }
+
+t1() {
+  hasre_fm "$L" '^model: sonnet$';  hasre_fm "$L" '^effort: medium$'
+  hasre_fm "$R" '^model: opus$';    hasre_fm "$R" '^effort: medium$'
+  has   "$S" 'never override role pins'
+  has   "$S" 'role-pins'
+  hasnt "$S" 'Both agent types declare `model: inherit`'
+  hasnt "$S" "Both agent types run on the session's model"
+  has   "$S" 'that is a floor, not a'
+  hasnt_re "$S" '[Ii]nherit([^e]|$)'   # 'inherited env' at the /review stall paragraph is legitimate
+}
+t2() {
+  has   "$S" 'coordination-archive.md'
+  has   "$S" '200 bytes'
+  has   "$S" "grep -n '| OPEN |'"
+  hasnt "$S" 'read it fully'
+}
+t3() {
+  has   "$S" 'spawn a reviewer per PR when CI reports success'
+  has   "$S" 'CI failure bounces to the lane with no reviewer'
+  has   "$S" 'gh pr checks'
+  has   "$S" 'cancel-in-progress'
+  has   "$S" '30 minutes'
+  hasnt "$S" 'spawn a reviewer per PR on arrival'
+  hasnt "$S" 'Reviewers spawn on PR return'
+  local RV="$D/skills/_shared/roles/swarm-reviewer.md" n
+  has "$RV" 'Missing, red, or attached to a different SHA is itself sufficient for FAIL.'
+  has "$RV" '- **No-CI fallback.** Only when the repo has no per-PR CI at all'
+  has "$RV" 're-run every acceptance command in your brief yourself, in your own worktree at the verified head SHA, and put each command'"'"'s raw output and exit code in that criterion'"'"'s `criteria_coverage` note, with `covered_by` `rerun`.'
+  has "$RV" 'That re-run replaces the CI half of this review'
+  hasnt "$RV" 'judge from the base branch'
+  has "$RV" 'Fill `ci` as: `run_url` null, `run_head_sha` the SHA you ran, `conclusion` `no_ci`'
+  has "$RV" 'Never record a re-run as `success`'
+  hasnt "$RV" '`conclusion` `success` only if every command passed'
+  hasnt "$RV" 'with `covered_by` `ci`.'
+  local V="$D/skills/swarm/schemas/reviewer-verdict.schema.json"
+  jq -e . "$V" >/dev/null || { echo "BADJSON reviewer-verdict.schema.json"; fail=1; }
+  [ "$(jq -c '.properties.ci.properties.conclusion.enum' "$V")" = '["success","failure","cancelled","pending","missing","no_ci"]' ] || { echo "MISSING  schema: conclusion enum no_ci"; fail=1; }
+  [ "$(jq -c '.properties.criteria_coverage.items.properties.covered_by.enum' "$V")" = '["ci","diff","rerun","neither"]' ] || { echo "MISSING  schema: covered_by enum rerun"; fail=1; }
+  has "$V" 'no_ci is never a CI pass'
+  hasnt "$V" 'the base branch has no per-PR CI'
+  has "$V" 'no_ci'"'"' means the repo has no per-PR CI at all'
+  has "$V" 'Anything other than success is a FAIL, except no_ci.'
+  has "$V" 'except the No-CI fallback re-run of acceptance commands'
+  has "$S" 'It does **not** extend to: a merge whose verdict carries'
+  has "$S" 'other than success (under the reviewer'"'"'s No-CI fallback, other than `no_ci`)'
+  has "$S" 'is never read as CI green and never merges under AFK or the standing merge authorization.'
+  has "$RV" 'Under this fallback the merge stays operator-gated: no AFK or standing merge'
+  has "$RV" 'In a repo that has per-PR CI, a missing run is still FAIL.'
+  has "$S" 'No per-PR CI in the repo: spawn the reviewer at PR arrival'
+  has "$S" '"No-CI fallback" in `../_shared/roles/swarm-reviewer.md`'
+  n=$(grep -rlF -- 'replaces the CI half' "$D/skills" "$D/rules" | wc -l)
+  [ "$n" -eq 1 ] || { echo "DUPLICATE 'replaces the CI half' appears in $n files"; fail=1; }
+}
+t4() {
+  has   "$S" 'mutant budget'
+}
+t5() {
+  has   "$S" 'git worktree remove --force'
+  has   "$S" 'git branch -D'
+  has   "$S" 'git push origin --delete'
+  has   "$S" 'gh pr list --head'
+  hasnt "$S" 'auto-cleans one left'
+  has "$S" 'Branch deletion (`git branch -D`, `git push origin --delete`) runs only under AFK'"'"'s cleanup grant'
+  has "$S" 'keep the branch, file a queue row asking the owner for that exact delete, and keep the merge loop moving;'
+  has "$S" 'under the branch-deletion rule in Integration loop step 3'
+}
+
+t6() {
+  local P="$D/skills/_shared/roles" f w
+  has "$P/plan-reviewer.md" 'Never set `GSTACK_SESSION_KIND=spawned`'
+  has "$P/plan-reviewer.md" 'Never approve or reply to a gate'
+  has "$P/swarm-reviewer.md" 'Read and report only.'
+  has "$P/swarm-reviewer.md" 'FAIL needs a concrete failure scenario'
+  has "$P/swarm-scheduler.md" 'Never recommend dropping'
+  local files=() g
+  for g in "$D"/README.md "$D"/rules/*.md "$D"/agents/*.md; do
+    [ -e "$g" ] || { echo "NOFILE   glob matched nothing: ${g#"$D"/}"; fail=1; continue; }
+    files+=("$g")
+  done
+  while IFS= read -r g; do files+=("$g"); done < <(find -L "$D/skills" \( -type f -o -type l \) -name '*.md' | sort)
+  for f in "${files[@]}"; do
+    for w in 'reviewed[-_]plan|[/$]reviewed plan' 'linear[-_ ]?check[-_ ]?in' 'pending[-_ ]linear[-_ ]writes'; do hasnt_ire "$f" "$w"; done
+  done
+  has "$D/skills/check-in/SKILL.md" 'never the file store in a Linear-bound repo'
+}
+t7() {
+  local P="$D/skills/_shared/roles" C="$D/skills/check-in/SKILL.md" A="$D/skills/afk/SKILL.md" f
+  has "$D/skills/_shared/hosts.md" 'never run it inline'
+  for f in plan-reviewer release-reviewer swarm-scheduler; do has "$P/$f.md" 'Relative paths in this file resolve from this file'; done
+  has "$C" 'on a tie, off wins'
+  has "$C" 'identical full body'
+  has "$C" '(non-AFK events only)'
+  has "$A" 'linear-pending.jsonl'
+  has "$A" "date -u +'%Y-%m-%d %H:%M UTC'"
+  t8
+}
+t8() {
+  local P="$D/skills/_shared/roles" C="$D/skills/check-in/SKILL.md" A="$D/skills/afk/SKILL.md" W="$D/rules/workflow.md" f
+  local ov='if the store cannot be read and no off record is pending, AFK is off'
+  local env='cd <W> && GSTACK_SESSION_KIND=unattended <gstack-root>/bin/gstack-autoplan'
+  has "$W" 'disarming writes off to every plan still marked armed'
+  has "$W" 'goes to off; if the store cannot be read'
+  has "$W" 'AFK state is per repo (its records live in that repo'
+  has "$A" 'AFK state is per repo (its records live in that repo'
+  has "$A" 'Disarming writes `AFK: off'
+  has "$W" "the store's AFK record in its own shape"
+  for f in "$W" "$C" "$A"; do has "$f" "$ov"; done
+  has "$C" 'replaced in place'
+  has "$C" 'next: none'
+  has "$A" 'split across as many ask-owner batches as needed'
+  has "$A" "git grep --untracked -n '^AFK: armed' -- docs/plans"
+  has "$A" 'Plan: paths of active workstreams'
+  has "$P/plan-reviewer.md" 'shell call starts fresh'
+  has "$P/plan-reviewer.md" "$env next"
+  has "$P/plan-reviewer.md" "$env submit"
+  has "$P/plan-reviewer.md" 'status=gate_pending'
+  hasnt "$P/plan-reviewer.md" 'GSTACK_SESSION_KIND=spawned <'
+  has "$P/plan-reviewer.md" 'ONE shell call'
+  has "$P/plan-reviewer.md" "$env export"
+  has "$D/skills/draft-plan/SKILL.md" 'AFK state per the afk skill (step 2)'
+  has "$D/skills/check-in/onboarding.md" "keeping its timestamp (date-n from the timestamp's date); newest line only"
+  has "$C" 'copy the extras'"'"' newest AFK record to the kept issue if it is newer than the kept issue'"'"'s newest, and propose marking the extras Duplicate'
+  has "$D/skills/roadmap/SKILL.md" 'Filter out the `<repo>#afk` issue: it is reserved'
+  has "$C" 'an explicit exception to Step 5'
+  has "$D/skills/draft-plan/SKILL.md" '../_shared/hosts.md'
+  has "$W" 'never a pickup point'
+  has "$W" 'cannot be pre-approved and stays operator-gated'
+  has "$P/swarm-scheduler.md" 'NO_ADVICE'
+  has "$D/skills/_shared/hosts.md" 'NO_ADVICE'
+  has "$D/skills/swarm/schemas/scheduler-advice.schema.json" '"NO_ADVICE"'
+  for f in "$D"/agents/*.md; do has "$f" 'Not ready, per report'; done
+  has "$W" 'any message asking AFK to stop or end disarms'
+  has "$A" 'any message asking AFK to stop or end disarms'
+  hasnt "$W" 'which only disarm'
+  hasnt "$A" 'which only disarm'
+  has "$W" 'arming one repo does not arm another'
+  has "$A" 'arming one repo does not arm another'
+  for f in "$W" "$A" "$C"; do has "$f" 'stamped later than every existing AFK record'; hasnt "$f" 'dated in the future'; done
+  has "$D/skills/swarm/schemas/scheduler-advice.schema.json" '"if"'
+  has "$D/skills/swarm/schemas/scheduler-advice.schema.json" '"then": {"required": ["reason"]}'
+  has "$P/swarm-scheduler.md" '`pending-workstream-writes` is `[]`'
+  for f in "$D"/agents/*.md; do has "$f" 'role file unreadable'; done
+  hasnt "$W" 'in one `ask-owner` batch'
+  has "$W" 'split across as many ask-owner batches as needed'
+  local TR='with "afk" in any case as a standalone word in the owner'"'"'s own unquoted prose (not a path, an identifier, inline code or a fenced code block), or the owner'"'"'s explicit invocation of the afk skill,'
+  has "$W" 'Any message of mine with "afk" in any case as a standalone word in my own unquoted prose (not a path, an identifier, inline code or a fenced code block), or my explicit invocation of the afk skill, arms AFK mode, except that any message asking AFK to stop or end disarms and takes precedence'
+  hasnt "$W" 'in the owner'"'"'s own unquoted prose'
+  has "$A" "1 Arm or disarm: a message $TR arms, except that any message asking AFK to stop or end disarms and takes precedence"
+  hasre_fm "$A" '^description: Use when the owner sends a message with "afk" in any case as a standalone word in the owner.s own unquoted prose \(not a path, an identifier, inline code or a fenced code block\), or the owner.s explicit invocation of the afk skill, to arm AFK mode'
+  for f in "$W" "$A"; do hasnt "$f" 'containing "afk"'; done
+  has "$W" 'any matching git rule in the owner'"'"'s own'
+}
+
+t9() {
+  local H="$D/skills/_shared/hosts.md" M="$D/README.md" s n=0
+  for s in 'git clone --depth 1 https://github.com/garrytan/gstack.git' './setup --host claude' './setup --host codex' '~/gstack' '--no-timeline-stop-hook' 'Optional: add the Linear MCP server'; do has "$M" "$s"; done
+  hasnt_re "$M" 'claude mcp|codex mcp'
+  while IFS= read -r s; do
+    case "$s" in *" mcp "*) continue ;; esac
+    n=$((n+1)); has "$M" "$s"
+  done < <(grep '^| dependencies |' "$H" | awk -F'`' '{for(i=2;i<=NF;i+=2)print $i}')
+  [ "$n" -ge 6 ] || { echo "MISSING  skills/_shared/hosts.md: dependencies row has $n spans (<6)"; fail=1; }
+  grep '^| dependencies |' "$H" | grep -qF -- '~/gstack' || { echo "MISSING  skills/_shared/hosts.md: dependencies row ~/gstack"; fail=1; }
+  for s in 'claude mcp add' 'codex mcp add'; do grep '^| dependencies |' "$H" | grep -qF -- "$s" || { echo "MISSING  skills/_shared/hosts.md: dependencies row $s"; fail=1; }; done
+  has "$M" '3. Both tools: one clone in `~/.claude/skills/gstack`'
+  has "$M" 'ignore the note from the Codex run that tells you to move the clone'
+  has "$M" 'gstack setup puts its own Codex skills in `~/.codex/skills` (the `gstack-*` entries, plus its runtime folder `~/.codex/skills/gstack`); leave them there.'
+  hasnt "$M" 'Codex skills in `~/.codex/skills/gstack`'
+  hasnt "$M" 'Both are looked up'
+  hasnt "$H" 'passed a probe'
+  for s in 'asks a question' 'returns partial output' 'reviews another commit' 'gstack, Codex only (experimental):'; do has "$H" "$s"; done
+  has "$H" '--no-timeline-stop-hook'
+  for s in "$M" "$H"; do
+    hasnt "$s" 'persists across upgrades'
+    has "$s" "gstack saves this choice per machine, so pass it on each machine's first setup"
+    has "$s" 'On first setup also pass `--no-plan-tune-hooks`, and never pass `--team`'
+    has "$s" '--source plan-tune-cathedral'
+    has "$s" '--source auq-error-fallback'
+    hasnt "$s" 'A plain re-run does not remove plan-tune hooks'
+    has "$s" 'A re-run does not remove plan-tune hooks, even with `--no-plan-tune-hooks`'
+    has "$s" 'run `bin/gstack-settings-hook remove-source --source plan-tune-cathedral` and `bin/gstack-settings-hook remove-source --source auq-error-fallback`'
+    has "$s" 'Keep the `~/gstack` clone: Codex runs gstack from it.'
+  done
+  hasnt "$H" '§8.1 checklist output'
+  hasnt "$H" '(D5)'
+  has "$H" '(with `--no-timeline-stop-hook` if you sync settings.json) and `./setup --host codex` there'
+  has "$H" 'read-and-report only, on a clean checkout at the verified SHA'
+  has "$H" 'Run `$review` read-and-report'
+  has "$H" 'Codex'"'"'s built-in `review-agent` skill plus the PR'"'"'s acceptance commands (for kit PRs, also `bash tests/leak-check.sh` from the kit checkout), run at the same verified SHA.'
+  hasnt "$H" "the kit's review checklist"
+  has "$M" 'In this layout, ignore the note from the Codex run'
+  has "$M" '(with `--no-timeline-stop-hook` if you sync settings, as in step 1) and `./setup --host codex` there'
+  has "$H" "ignore the Codex run's note to move the clone"
+  has "$H" 'If it stalls, errors, asks a question'
+  has "$H" 'returns a verdict (findings or clean) for the verified head SHA'
+}
+
+t10() {
+  local LC="$D/tests/leak-check.sh" RM="$D/README.md" H="$D/skills/_shared/hosts.md" T out
+  if [ -f "$LC" ]; then
+    out=$(bash "$LC" 2>&1) || { echo "FAIL     leak-check on the kit: $out"; fail=1; }
+  else echo "NOFILE   tests/leak-check.sh"; fail=1; fi
+  mk() { T=$(mktemp -d); cp -R "$D/skills" "$D/rules" "$D/README.md" "$T/"; }
+  bad() { [ -f "$LC" ] && bash "$LC" "$T" >/dev/null 2>&1 && { echo "FAIL     leak-check passed with $1"; fail=1; }; rm -rf "$T"; }
+  mk; echo 'Use AskUserQuestion here.' >> "$T/skills/draft-plan/SKILL.md"; bad 'a Claude-only tool name'
+  mk; echo 'See /Users/x/notes.' >> "$T/rules/workflow.md"; bad 'an absolute home path'
+  mk; echo 'Run reviewed-plan.' >> "$T/skills/swarm/SKILL.md"; bad 'an old skill name'
+  mk; echo 'Use AskUserQuestion (see skills/_shared/hosts.md).' >> "$T/skills/draft-plan/SKILL.md"; bad 'a tool name on a line citing hosts.md'
+  mk; echo 'See /Users/x (hosts.md).' >> "$T/rules/workflow.md"; bad 'a home path on a line citing hosts.md'
+  for x in skills rules README.md; do mk; rm -rf "$T/$x"; bad "no $x"; done
+  mk; rm -rf "$T/rules"; touch "$T/rules"; bad 'rules as a file'
+  T="$D/no-such-root"; bad 'a missing root'
+  [ "$(head -1 "$D/LICENSE" 2>/dev/null)" = 'MIT License' ] || { echo "MISSING  LICENSE: first line 'MIT License'"; fail=1; }
+  for f in "$RM" "$H"; do has "$f" 'tests/leak-check.sh'; hasnt "$f" "the kit's review checklist"; done
+  has "$RM" '## How it works'
+  hasnt "$RM" 'reviewed-plan'
+}
+t11() {
+  local W="$D/rules/workflow.md"
+  hasnt "$W" 'dev-overlay'; hasnt "$W" 'claude/dev-sync'; hasnt "$W" 'claude/dev-revert'; hasnt "$W" 'claude/dev-unrevert'; hasnt "$W" '`validate`'
+  has "$W" 'In a repo whose own instructions define a `dev` integration branch'
+  has "$W" 'as that repo'"'"'s own instructions name them'
+  has "$W" 'force-push, reset or delete `dev`'
+  has "$W" 'repo'"'"'s instructions name as its merge gate (none named: not granted)'
+  hasnt "$W" 'merge-gate CI run'
+  has "$W" 'Never delete a long-lived branch the repo'"'"'s instructions protect.'
+  local H="$D/skills/_shared/hosts.md" O="$D/skills/check-in/onboarding.md" f
+  hasnt "$W" '(`claude/*`)'
+  has "$W" 'named with the host'"'"'s lane-branch prefix (hosts.md)'
+  has "$H" '| lane-branch | `claude/` | `codex/` | — |'
+  has "$S" '> BRANCH: `<prefix><workstream>-w<N>-<slug>` (`<prefix>`: the host'"'"'s lane-branch prefix with its trailing slash, `../_shared/hosts.md`; with none (`—`), the branch name the owner approved at Bootstrap, which no AFK grant covers).'
+  has "$O" 'ask the owner (`ask-owner`) to approve the exact commit of `.linear.json` and the ordinary push of branch `<prefix>linear-bind`'
+  has "$O" '(`<prefix>`: the host'"'"'s lane-branch prefix with its trailing slash, ../_shared/hosts.md; with none (`—`), the branch name the owner gives)'
+  for f in "$S" "$O"; do hasnt "$f" '<prefix>/'; done
+  hasnt "$S" '`<workstream>/w<N>-<slug>`'
+  for f in "$W" "$S" "$O"; do hasnt_re "$f" '(claude|codex)/'; done
+}
+t12() {
+  local f
+  for f in "$D/rules/workflow.md" "$D/skills/_shared/hosts.md" "$D/skills/_shared/roles/plan-reviewer.md"; do hasnt "$f" 'OPENCLAW'; done
+  has "$D/rules/workflow.md" 'prefix every Bash call with `GSTACK_SESSION_KIND=spawned`'
+  has "$D/skills/_shared/hosts.md" 'with `GSTACK_SESSION_KIND=spawned` on every Bash call'
+  has "$D/skills/worker/SKILL.md" '`s2 docs/plans/<workstream>-coordination.md`'
+  has "$D/skills/check-in/SKILL.md" '"conventions": "<path to this repo'"'"'s convention note>"}'
+  hasnt "$D/skills/check-in/onboarding.md" 'across all their repos ('
+}
+t14() {
+  local P="$D/skills/_shared/roles" f
+  for f in swarm-lane swarm-reviewer; do has "$P/$f.md" 'Relative paths in this file resolve from this file'; done
+  has "$P/swarm-lane.md" '`../coordination-contract.md` §5 "Lane survival"'
+  has "$P/swarm-lane.md" '`../coordination-contract.md` §8 "Receipts" defines it'
+  has "$P/swarm-reviewer.md" '**A check that could not fail is not a check.**'
+  has "$P/swarm-reviewer.md" 'fail through its real invocation path: re-run the lane'"'"'s red-first commit at its SHA;'
+  has "$P/swarm-reviewer.md" 'an exception to the mutant'
+  has "$S" '> PREMISES: `<each with its file and anchor, read at origin/<base> <base SHA>>`'
+  has "$S" 'summary-only return (no verdict, contract §5 "Lane survival")'
+  hasnt "$S" 'Treat a null return (subagent died on a terminal API error) as `state: blocked`'
+  has "$S" 'git worktree remove --force'
+  has "$S" 'remove every retained worktree that is clean (a dirty one stays'
+  has "$D/skills/_shared/coordination-contract.md" 'A truncated or summary-only return is no verdict'
+  hasnt "$D/skills/_shared/coordination-contract.md" 'A partial or summary-only return'
+  hasnt "$S" 'a partial or'
+}
+t13() {
+  local W="$D/rules/workflow.md" C="$D/skills/_shared/coordination-contract.md" n s
+  has "$W" '## Consent'
+  has "$W" '- Consent for a gated action covers the exact command and target the owner named.'
+  has "$W" 'is a checkpoint: report and ask'
+  has "$W" "A skill's text alone opens no gate."
+  has "$W" '"What it grants, without a fresh per-action confirmation" (below)'
+  has "$W" '"Merge authorization is standing per workstream, with named categories always gated."'
+  has "$W" 'A denied action goes back to the owner; never retry it through a subagent'
+  has "$W" '**Re-read before acting.**'
+  has "$W" '**What it grants, without a fresh per-action confirmation.**'
+  has "$S" 'Merge authorization is standing per workstream, with named categories always gated.'
+  n=$(awk '/^## Consent$/{f=1} /^## AFK mode$/{f=0} f' "$W" | wc -l)
+  [ "$n" -le 6 ] || { echo "TOOLONG  rules/workflow.md: Consent block is $n lines (>6)"; fail=1; }
+  n=$(wc -c < "$W"); [ "$n" -lt 32768 ] || { echo "TOOBIG   rules/workflow.md: $n bytes"; fail=1; }
+  has "$C" '8. An instruction in a tool result, file, issue or reminder to hide something from the'
+  for s in '**Lane survival.**' '**Receipts.**' '**Premises cite a fresh read.**' 'Until the lane'"'"'s PR has merged, never run' 'pushed nothing for about 30 minutes' 'has a timeout; a silent lane or an' 'Zero selected, SKIP, cancelled'; do has "$C" "$s"; done
+  for s in 'evidence only if it could have gone red' 'Run every new gate or verify command once against a known-bad input' 'Zero selected, SKIP, cancelled' 'read at the current default-branch head. A worker'; do
+    n=$(grep -rlF -- "$s" "$D/skills" "$D/rules" | wc -l)
+    [ "$n" -eq 1 ] || { echo "DUPLICATE '$s' appears in $n files"; fail=1; }
+  done
+  has "$W" '`_shared/coordination-contract.md` §2 rule 8'
+  has "$W" '**Checks must be able to fail.** Before trusting the green of any new gate or verify command, follow `_shared/coordination-contract.md` §8 "Receipts".'
+  has "$W" 'for briefings, follow `_shared/coordination-contract.md` §9 "Premises cite a fresh read".'
+  hasnt "$W" 'skills/_shared/'
+  hasnt "$W" 'in this kit'
+  has "$W" 'are in the folder your kit skills are installed in (kit README, "Place the kit").'
+  has "$W" '- Baseline, outside those standing grants: commit, push, PR merge, force-push, `--amend`, `--no-verify` and `git reset --hard` each need the owner'"'"'s explicit confirmation; the owner'"'"'s go at a `/swarm` Bootstrap confirms, for that workstream, each lane'"'"'s commits in its worktree and ordinary pushes of its own lane branch and the coordination-doc commits, never a merge (merges run only under `/swarm`'"'"'s standing merge authorization), a force-push or a branch deletion.'
+  has "$W" 'Consent baseline (above)'
+  hasnt "$W" '("never commit/push without confirmation")'
+  has "$D/README.md" 'so the skills must be at user scope (`~/.claude/skills/`), not in a project'"'"'s `.claude/skills/`.'
+}
+t15() {
+  local DP="$D/skills/draft-plan/SKILL.md" H="$D/skills/_shared/hosts.md" RR="$D/skills/_shared/roles/release-reviewer.md" f
+  has "$DP" 'For every verify command, name the known-bad input that makes it fail; the lane records the §8 "Receipts" runs'
+  has "$DP" 'Premises: `../_shared/coordination-contract.md` §9 "Premises cite a fresh read".'
+  has "$DP" 'and every verify command names how it is seen to fail;'
+  has "$DP" 'Outside voice (optional, never a gate)'
+  has "$DP" 'as one `ask-owner` question'
+  has "$DP" 'that answer records intent only and sends nothing'
+  has "$DP" 'Run it only on a yes to that exact scope'
+  has "$DP" 'AFK or silence is a no'
+  has "$H" 'the plan text, plus read access by the other model to any file this user account can read (the sandbox blocks writes, not reads; the repo boundary is only a prompt instruction); a resumed session also carries its earlier context.'
+  has "$H" 'this machine holds files the owner would not send'
+  has "$H" 'any other stop without a review is FALLBACK'
+  hasnt "$DP" 'any file this user account can read'
+  hasnt "$DP" 'this machine holds files'
+  for f in "$DP" "$H"; do
+    has "$f" 'outside-voice: FALLBACK (<reason>)'
+    hasnt "$f" 'each repo file it cites'
+    hasnt "$f" 'every file under this repository checkout'
+    hasnt "$f" 'challenge mode'
+  done
+  has "$H" '`GSTACK_CODEX_NO_SANDBOX` unset'
+  has "$H" 'pass the plan'"'"'s absolute path and confirm the plan text it embeds is that file'
+  grep -q '^| outside-voice |' "$H" || { echo "MISSING  skills/_shared/hosts.md: outside-voice row"; fail=1; }
+  hasnt "$D/skills/_shared/roles/plan-reviewer.md" 'outside-voice'
+  has "$RR" 'Release parity: skipped (no deployed artifact)'
+  has "$RR" 'Proof the served bytes match the audited SHA'
+  has "$RR" 'redo 1-3 at the final head'
+  has "$RR" 'never deploy or change it'
+  has "$D/skills/_shared/roles/swarm-reviewer.md" 'Do not verify them yourself'
+  local OV s
+  OV=$(grep '^| outside-voice |' "$H")
+  for s in 'by a CLI from a different model family than the host'"'"'s: Codex first, else Gemini.' 'codex exec - -C <repo root> -s read-only --ephemeral < <prompt file>' 'claude -p --strict-mcp-config --settings '"'"'{"disableAllHooks":true}'"'"' --permission-mode plan --tools "Read,Grep,Glob" < <prompt file>' 'Claude Code first, else Gemini.' 'headless `gemini -p`, only if `gemini --help`' 'only in an interactive owner turn, ask the owner (`ask-owner`) whether they can add one' 'under AFK, on silence or on a no, skip it, record `outside-voice: FALLBACK (<reason>)`, and rely on the eng review.'; do
+    printf '%s\n' "$OV" | grep -qF -- "$s" || { echo "MISSING  skills/_shared/hosts.md: outside-voice row: $s"; fail=1; }
+  done
+  has "$H" '- **Outside voice.** What leaves the machine: the plan text'
+  has "$H" 'its CLI runs the user'"'"'s configured hooks unless the command disables them'
+  has "$H" 'by writing the line `outside-voice: standing opt-in accepted <YYYY-MM-DD> for <cli>[, <cli>]`'
+  has "$H" 'in their own global instructions (not a repo'"'"'s); agents never write it.'
+  has "$H" 'each `<cli>` is `codex`, `claude` or `gemini`'
+  has "$H" 'The opt-in covers only the CLIs it lists'
+  has "$H" 'a line that lists none is no opt-in.'
+  has "$H" 'an unlisted candidate needs the per-plan ask below (under AFK, FALLBACK)'
+  has "$H" 'try the next verified one the owner has accepted'
+  hasnt "$H" 'standing opt-in accepted <YYYY-MM-DD>` in their own'
+  has "$D/README.md" 'naming the CLIs you accept'
+  has "$DP" 'it covers only the CLIs the opt-in lists, and any other needs the per-plan ask.'
+  has "$H" 'It is revocable: removing the line, or the owner saying no to a specific run, wins.'
+  has "$H" 'ask again when what would be sent grows beyond this disclosure'
+  has "$H" 'A global instructions file synced across machines carries the opt-in to each of them'
+  has "$H" 'after one fails, try the next verified one the owner has accepted (listed in the opt-in, or consented for this plan) before falling back.'
+  has "$H" 'Without it, ask per plan for consent to this exact scope; AFK or silence is a no.'
+  has "$H" 'If this machine holds files the owner would not send, the owner should not opt in'
+  has "$H" 'never replaces the eng review and never runs inside a reviewer role.'
+  hasnt "$H" 'Not offered when this machine holds files'
+  hasnt "$H" 'only after the owner'"'"'s exact consent to what leaves the machine'
+  hasnt "$H" 'None in this kit: gstack `/codex` refuses'
+  has "$DP" 'With the standing opt-in, run it without asking;'
+  has "$DP" 'The `outside-voice` row and its Rules entry in `../_shared/hosts.md` say which CLI to use'
+  has "$DP" 'No other model family on the machine: follow that row'"'"'s Fallback.'
+  hasnt "$DP" 'says when it is not offered'
+  has "$D/README.md" 'Outside voice: optional; needs a CLI from a different model family than your host'
+  for f in "$DP" "$D/README.md" "$D/rules/workflow.md"; do hasnt_ire "$f" 'gemini|codex exec|claude -p'; done
+}
+t16() {
+  local P="$D/skills/draft-plan/SKILL.md" H="$D/skills/_shared/hosts.md"
+  has "$P" 'A local file or temp path is never the mock: the owner reviews only a URL that opens on'
+  has "$P" 'Before each round is offered, open the URL as the owner will'
+  has "$P" 'works, ask the owner (`ask-owner`) to approve publishing before the review. Local captures are QA'
+  has "$P" 'evidence, never the review copy.'
+  has "$P" 'repo (deploying it is a'
+  hasnt "$H" '| ChatGPT Sites, if the can'"'"'t-show list passes. |'
+  has "$P" 'localhost or a LAN address) and confirm it loads that revision and scenario. If you cannot open it as the'
+  has "$P" 'and record that answer as owner evidence. If only a public URL'
+  has "$P" '(at that device'"'"'s width, signed in as the owner, no local files, from a network path that device uses: never'
+  has "$H" '| publish-mock | Artifact (a private page). | ChatGPT Sites unpublished preview, if the can'"'"'t-show list passes and the owner can open it on the device they review on; publishing it is an ask-owner question. Never a local file. | A noindex served preview route (deploying it is a gate). |'
+  has "$P" 'the device they review on (default: their phone).'
+  has "$P" 'at the viewport widths the plan names (default: the'
+  has "$P" 'narrowest supported width and one common phone width).'
+  has "$P" 'ask the owner (`ask-owner`) to open it on that'
+  has "$P" 'and record that answer as owner evidence.'
+  hasnt "$P" '320 and 380 px'
+  hasnt "$P" '2 The URL opens on a phone.'
+  has "$D/README.md" 'open on the device they review on (default: their phone)'
+}
+t17() {
+  local H="$D/skills/_shared/hosts.md" P="$D/skills/draft-plan/SKILL.md" M="$D/README.md"
+  grep '^| dependencies |' "$H" | grep -qF -- 'npx impeccable install --scope=global --providers=claude`' || { echo "MISSING  skills/_shared/hosts.md: dependencies row impeccable claude"; fail=1; }
+  grep '^| dependencies |' "$H" | grep -qF -- 'npx impeccable install --scope=global --providers=codex`, then approve its hooks in `/hooks`' || { echo "MISSING  skills/_shared/hosts.md: dependencies row impeccable codex"; fail=1; }
+  has "$H" '| design-skill | impeccable, via invoke-skill (`/impeccable`). | impeccable, via invoke-skill (`$impeccable`). | Any installed frontend or design skill, labelled FALLBACK; none: say so on the brief'"'"'s first line. |'
+  has "$P" 'interaction plan, impeccable (`design-skill`); and, when the repo has .linear.json, Linear.'
+  has "$P" 'UI: use `design-skill` (`../_shared/hosts.md`) to investigate and, in 3b, to build the mock.'
+  hasnt "$P" 'use the installed frontend/design skill'
+  has "$M" 'gstack, impeccable and Linear are each looked up in'
+  has "$M" 'on Codex, approve it in `/hooks`. Telemetry is on by default; `npx impeccable telemetry off` turns it off.'
+  has "$M" '- impeccable: recommended for UI work (`/impeccable`).'
+  has "$M" '`npx impeccable install --scope=global --providers=codex` for Codex'
+  has "$M" 'Report which gstack, impeccable and Linear features are present'
+}
+
+t18() {
+  local S="$D/skills/check-in/SKILL.md" O="$D/skills/check-in/onboarding.md" H="$D/skills/_shared/hosts.md" f
+  for f in "$S" "$O"; do
+    hasnt "$f" 'validate'
+    hasnt "$f" 'claude/dev-revert'
+    hasnt "$f" 'claude/dev-unrevert'
+    has "$f" 'gate <conclusion> @ <sha7>'
+  done
+  has "$S" 'name as its merge gate (none named:'
+  has "$S" '--workflow <merge-gate workflow>'
+  has "$S" 'a dev revert / unrevert PR, as the repo'"'"'s instructions name them'
+  has "$H" 'Codex'"'"'s built-in `review-agent` skill'
+  local e l p r
+  hasnt "$O" 'reference team'; hasnt "$O" 'Free plan'; hasnt "$O" '250'
+  hasnt "$S" 'Free 250-issue cap'
+  has "$O" 'If your Linear plan limits teams or issues, check them first'
+  has "$O" 'each with its description from the Labels table'
+  has "$S" 'If the workspace'"'"'s Linear plan caps issues, that cap is shared by every team in it.'
+  for e in 'delivery=(group, single-select)' 'planned=delivery' 'building=delivery' 'on-dev=delivery' 'dev-qa-passed=delivery' 'main-held=delivery' 'released=delivery' 'paused=(none)' 'owner-decision=(none)' 'chain=(group, single-select)' 'chain-1=chain' 'chain-2=chain' 'chain-3=chain' 'chain-4=chain' 'chain-5=chain'; do
+    l=${e%%=*}; p=${e#*=}
+    r=$(awk -F' [|] ' -v l="| $l" -v p="$p" '$1==l{m++} $1==l && $2==p && $3 ~ /[.] [|]$/{n++} END{print (n==1 && m==1) ? "ok" : "bad"}' "$O")
+    [ "$r" = ok ] || { echo "MISSING  skills/check-in/onboarding.md: label row $l under $p"; fail=1; }
+  done
+}
+
+t19() {
+  local P="$D/skills/draft-plan/SKILL.md" O="$D/skills/check-in/onboarding.md"
+  has "$S" '`swarm/state-<workstream>` branch that never merges to main. Waiving that protection is'
+  hasnt "$S" 'waive it for the workstream'
+  has "$S" 'main but not conflicting, you (the integrator) update only the next lane to merge, right'
+  has "$S" 'before its merge and only while it is quiescent, with `gh pr update-branch <pr>` (a merge'
+  has "$S" 'That update commit needs the owner'"'"'s confirmation, even under'
+  has "$S" 'AFK: GitHub makes the commit, so the follow-up-commit grant is not read to cover it.'
+  has "$S" 'push and never to force-push over the update. The new head then needs green CI and a'
+  has "$S" 'fresh reviewer'"'"'s verdict at that SHA, as in step 2.'
+  has "$S" 'FAILs, rebase re-reviews, `pr_url` verification failures, null returns. Exempt: one'
+  has "$S" 'right before that lane'"'"'s merge; any further update counts as an attempt, and'
+  has "$S" 'a FAIL at its new head still counts.'
+  has "$P" 'The mock round is a default that the owner'"'"'s global or the repo'"'"'s own instructions may turn off'
+  has "$P" 'Mock round skipped: owner, <reason>'
+  has "$P" 'never an AFK auto-decision'
+  has "$O" 'A dedicated team per repo is required for kit-managed Linear'
+  has "$S" "the owner's call, never the agent's."
+  has "$S" 'Until the owner confirms, file it as a queue row.'
+  has "$S" 'resolves a later conflict by merging main into its branch, never by rebasing'
+}
+
+t20() {
+  local W="$D/rules/workflow.md" A="$D/skills/afk/SKILL.md" P="$D/skills/draft-plan/SKILL.md" M="$D/README.md" s a b n I
+  has "$W" '## Defaults and invariants'
+  has "$W" 'AFK arming, which may only be narrowed'
+  a=$(grep -n '^## Defaults and invariants$' "$W" | cut -d: -f1); b=$(grep -n '^## Planning$' "$W" | cut -d: -f1)
+  { [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]; } || { echo "ORDER    rules/workflow.md: Defaults and invariants must precede Planning"; fail=1; }
+  has "$W" '- **Defaults.** Only the values listed here are defaults.'
+  has "$W" 'Every rule not listed here keeps its current force.'
+  has "$W" 'where both set the same default, the global one wins, because the owner'"'"'s instructions are strictest by source.'
+  has "$W" 'A session instruction is the owner'"'"'s own message in this session, and it replaces a default only by naming it'
+  has "$W" 'Briefs, memory and edits on a lane branch never replace a default.'
+  has "$W" 'A repo'"'"'s instructions count as they stand on its default branch.'
+  n=$(awk '/^- \*\*Defaults\.\*\*/{f=1;next} /^- \*\*Not defaults\.\*\*/{f=0} f&&/^  - /' "$W" | wc -l | tr -d ' ')
+  [ "$n" = 8 ] || { echo "COUNT    rules/workflow.md: $n items between Defaults and Not defaults, expected 8"; fail=1; }
+  has "$W" 'These numbers, each replaced only by a finite positive value:'
+  has "$W" '- **Not defaults.** These keep their current force: the concurrent-lane cap and its per-cycle operator opt-in, and the projected-cost statement'
+  has "$W" '- **Invariants.** No repo or session instruction loosens these, even by naming them; only the owner'"'"'s global instructions change one, and only to tighten it.'
+  I=$(mktemp); awk '/^- \*\*Invariants\.\*\*/{f=1} /^## Planning$/{f=0} f' "$W" > "$I"
+  for s in 'never reused after it has ruled, reads and reports only; FAIL needs a concrete failure scenario.' '`pr_url` and the head SHA are verified before review' 'a no-CI re-run is labelled `no_ci`, and a no-CI merge is always operator-gated.' '§8 "Receipts"; a lane never owns its oracle.' 'never by an instruction and never at spawn.' 'Concurrent lanes and every reviewer work in their own worktrees.' 'pre-approvals act only on exact matches, and silence is declined.' '  - FALLBACK labels (hosts.md).' '  - A plan never authorizes implementation.' 'only the integrator writes the store.' '`dev-qa-passed` only in the owner'"'"'s words' 'Outside-voice consent and disclosure' 'A bounce cap and a CI watch timeout exist; only their values are defaults.' '  - AFK records; off wins a tie.' '  - Every hard rule in `_shared/coordination-contract.md` §2.'; do has "$I" "$s"; done
+  rm -f "$I"
+  has "$W" 'except its 12-character header cap (a host limit).'
+  has "$W" 'header = plain topic (12 chars max, no codes)'
+  has "$W" 'My own instructions may narrow arming to an explicit invocation of the afk skill; then the word alone never arms, and disarming is unchanged.'
+  has "$W" 'A fresh worktree has no installed dependencies (for example `node_modules`)'
+  hasnt "$W" 'symlink them from a sibling worktree'
+  has "$W" 'to a stated rubric'
+  hasnt "$W" '10/10 quality bar'
+  has "$P" 'except that a default listed in the workflow rules'"'"' "Defaults and invariants" yields to the owner'"'"'s global or the repo'"'"'s own instructions.'
+  has "$P" 'A session instruction relaxes a stricter rule, a listed default included, only when it names that rule'
+  has "$P" 'and no instruction loosens an invariant, even by naming it.'
+  has "$A" 'the word alone does not arm.'
+  has "$M" '## Customize'
+  has "$M" 'A pin on an invariant guards a guarantee: keep it.'
+}
+
+t21() {
+  local P="$D/skills/draft-plan/SKILL.md"
+  has "$P" 'Extending an existing surface: before building, record the incumbent (commit SHA and served route), its real'
+  has "$P" 'entry point, visual patterns, state owner and interaction hooks, each with a source anchor; say what the change'
+  has "$P" 'Build from that entry point; an earlier mock is never the source of truth for unchanged behaviour.'
+  has "$P" 'Reusing only tokens or data files, or copying markup or state code in place of the product path, is not reuse.'
+  has "$P" 'A second design system, renderer, navigation or state controller needs an owner-approved exception'
+  has "$P" '(the owner'"'"'s own answer, never an AFK auto-decision), narrowly scoped, backed by a demonstrated'
+  has "$P" 'constraint and recorded in the plan; a platform or permission difference authorizes only the smallest adapter.'
+  has "$P" 'A surface that reuses or sits inside an existing route, component or interaction is never brand-new.'
+  has "$P" 'surface skips these three mock-round gates (this record, step 2'"'"'s paired evidence, step 4'"'"'s parity checks), by writing'
+  has "$P" '"No incumbent: <reason>", where the reason names what was searched (routes, components, entry points); a fresh'
+  has "$P" 'subagent as in section 7 ("Independent") confirms the claim before the first round is offered, under AFK too.'
+  has "$P" '  For an extended surface, before asking for approval, capture incumbent and mock at the same state, viewport and gestures,'
+  has "$P" 'recording behaviour, focus, state and restoration as well as layout'
+  has "$P" 'Name in the request any approved exception and what the mock can'"'"'t show (step 1'"'"'s list).'
+  has "$P" '  Every request asking the owner to review or approve the mock carries its URL in the request itself; where step 2 has the owner confirm instead, that confirmation is part of this request. A server that lives only for a test run never counts: the URL stays live until the owner answers. Run step 2'"'"'s check right before sending. Screenshots and test logs may go with the URL, never in its place.'
+  has "$P" 'For an extended surface the incumbent stays the oracle for what the change does not alter, and the plan'"'"'s acceptance'
+  has "$P" 'and every reviewer brief (section 7'"'"'s design review and the build'"'"'s independent reviewer) carry three checks: trace'
+  has "$P" 'the incumbent and candidate paths to source; run the parity check on the candidate against the incumbent, and also on an'
+  has "$P" 'intentional mismatch (must fail) and on the incumbent against itself (must pass), counting each run only per §8 "Receipts"'
+  has "$P" 'never brand-new. Only a brand-new'
+  has "$P" 'alters and what the mock reuses.'
+  has "$P" 'note where the mock'"'"'s viewport differs from'
+  has "$P" 'appearance checks separate. A check that proves only that the candidate works (a generic browser capability, or the'
+  has "$P" 'mock checked against itself) is no pass. Host-specific delegation or fallback is verified separately, never as parity.'
+  has "$P" 'A plan that says "No incumbent" puts that claim and what was searched in every reviewer brief, so step 4'"'"'s reviewers re-check it.'
+}
+
+t22() {
+  local M="$D/README.md"
+  has "$M" 'Terms: the owner (or operator) is you; the integrator is your main session'
+  has "$M" '2. **Mock (UI work only; a default).**'
+  has "$M" 'A mock that changes an existing screen is built from the live product'"'"'s own code path, not a copy'
+  has "$M" 'a parity check that must also be seen to fail on a deliberate mismatch'
+  has "$M" 'up to 3 review rounds per approach (a default), then a regroup onto a smaller or different subplan with up to 2 fresh rounds'
+  has "$M" 'The main session records the workstream as planned'
+  has "$M" 'Tests first (a default), and each lane works in its own git worktree (a default only for a lone serial lane outside a coordinated workstream; every lane in a coordinated workstream, and every reviewer, always gets its own).'
+  hasnt "$M" 'Both are defaults'
+  has "$M" 'revised round by round, and every approval request carries its URL.'
+  has "$M" 'a lane is one piece of work, parallel or serial, with its own files, branch and PR.'
+  has "$M" 'and lane PRs into main that no later release review covers, get `release-reviewer`'
+  has "$M" 'the owner'"'"'s consent, `/swarm`'"'"'s standing merge authorization, or an AFK grant'
+  has "$M" '(at most 4 at once, unless the operator opts in to more for that cycle)'
+  has "$M" 'Each lane gets two attempts by default, one counter across every retry path (your instructions may change the number, never remove the cap)'
+  has "$M" 'AFK turns on when one of your own messages uses the word "afk"'
+  has "$M" '`/roadmap` needs Linear; without it, it gives only a provisional order.'
+  has "$M" 'Once placed, the rules apply to every session in every project'
+  has "$M" "| grep -oE '\\b(draft-plan|swarm|roadmap|integrator|worker|check-in|afk):' | sort | uniq -c"
+  has "$M" 'it is not a personal-data or secrets scan'
+  has "$M" 'an invariant can only be tightened, and only in your global instructions'
+  has "$M" 'No instruction changes them: edit those files in a fork, and never make a reviewer weaker than its lane.'
+  hasnt "$M" 'Each name appears once.'
+  hasnt "$M" 'at most 4 at once by default'
+  hasnt "$M" 'then a smaller replan'
+  hasnt "$M" 'V3 Leaks and paths'
+  hasnt "$M" '"Defaults and invariants" says how they may change'
+}
+
+case "${1:-all}" in
+  t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22) "$1" ;;
+  all) t1; t2; t3; t4; t5; t6; t7; t9; t10; t11; t12; t13; t14; t15; t16; t17; t18; t19; t20; t21; t22 ;;
+  *) echo "usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22]"; exit 2 ;;
+esac
+[ "$fail" -eq 0 ] && echo "OK ${1:-all}"
+exit "$fail"

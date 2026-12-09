@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Swarm lane return report",
+  "description": "What a lane subagent returns to the main agent. Pass as the host's `validated-report` schema so it is validated rather than parsed out of prose.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["lane", "branch", "state", "acceptance", "blockers", "findings", "files_touched", "not_done", "pending-workstream-writes"],
+  "properties": {
+    "pending-workstream-writes": {
+      "type": "array",
+      "description": "Workstream-store lifecycle writes for the main agent to verify and apply (check-in 'Lifecycle'). The lane never writes the store or calls Linear save_*. Empty array when there are none.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "issue", "event", "target", "evidence"],
+        "properties": {
+          "key": {"type": "string", "description": "lifecycle <event> <ref>"},
+          "issue": {"type": "string", "description": "KEY-n, or new:<repo>#<slug>"},
+          "event": {"type": "string"},
+          "target": {"type": "string", "description": "delivery child after the write, or 'unchanged'"},
+          "evidence": {"type": "string"}
+        }
+      }
+    },
+    "lane": {
+      "type": "string",
+      "description": "Lane identifier as given in the spawn prompt, e.g. 'w2-extractor'."
+    },
+    "branch": {
+      "type": "string",
+      "description": "Branch actually pushed. Must match the namespace the brief assigned."
+    },
+    "pr_url": {
+      "type": ["string", "null"],
+      "description": "PR URL, or null if no PR was opened. Self-reported and NOT trusted: the main agent runs `gh pr view` and matches the head SHA before spawning a reviewer. A lane that failed auth on push can still construct a plausible URL."
+    },
+    "head_sha": {
+      "type": ["string", "null"],
+      "description": "Commit SHA at the tip of the pushed branch, for the main agent to reconcile against `gh pr view --json headRefOid`."
+    },
+    "state": {
+      "type": "string",
+      "enum": ["done", "partial", "blocked"],
+      "description": "done = every criterion met and pushed. partial = some met. blocked = cannot proceed. A null return from a dead subagent is treated as 'blocked' by the main agent."
+    },
+    "acceptance": {
+      "type": "array",
+      "description": "One entry per acceptance criterion in the brief. Every criterion appears, including failed ones.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["criterion", "command", "met", "evidence"],
+        "properties": {
+          "criterion": { "type": "string", "description": "Verbatim from the brief." },
+          "command": {
+            "type": "string",
+            "description": "The brief's command, verbatim. The lane does not own the oracle (contract §9) and may not substitute, weaken, or narrow it. Running it locally is a smoke test; the reviewer checks that CI ran it at the head SHA."
+          },
+          "met": { "type": "boolean" },
+          "evidence": {
+            "type": "string",
+            "description": "A citation, never a restatement of the criterion: command output, or path:line. 'Tests pass' is not evidence; the output showing them passing is."
+          }
+        }
+      }
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["what_broke", "what_i_tried", "what_i_need", "from_whom"],
+        "properties": {
+          "what_broke": { "type": "string" },
+          "what_i_tried": { "type": "string" },
+          "what_i_need": { "type": "string" },
+          "from_whom": { "type": "string", "description": "Owning lane, the main agent, or the operator." }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "description": "Discoveries that change the plan — a wrong premise in the brief, a defect outside this lane, a dependency that does not exist. Distinct from blockers: a finding does not stop the lane.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["what", "why_it_matters"],
+        "properties": {
+          "what": { "type": "string" },
+          "why_it_matters": { "type": "string" },
+          "evidence": { "type": "string" }
+        }
+      }
+    },
+    "files_touched": {
+      "type": "array",
+      "description": "Every path written, for the main agent and reviewer to diff against the lane's ownership row. This is how silent scope creep is caught.",
+      "items": { "type": "string" }
+    },
+    "not_done": {
+      "type": "array",
+      "description": "Work in the brief that was not completed. MUST be non-empty when state != 'done'.",
+      "items": { "type": "string" }
+    }
+  }
+}
