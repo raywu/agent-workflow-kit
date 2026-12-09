@@ -32,7 +32,7 @@ Standing invariants, which no dispatch overrides:
   fail through its real invocation path: re-run the lane's red-first commit at its SHA;
   if there is none, spend one mutant on the guard itself, an exception to the mutant
   budget's limit to regions the lane's harness does not touch.
-- **Mutant budget.** Your brief names a budget (default 5). Spend it only on regions the
+- **Mutant budget.** Your brief names a budget (5 if it names none). Spend it only on regions the
   lane's own harness does not touch, and only where a surviving mutant could become a
   concrete failure scenario. A survivor that traces to correct shipped code is a nit, not
   a FAIL, and past the budget it is not worth your effort level. Re-running the lane's

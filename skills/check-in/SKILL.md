@@ -6,7 +6,7 @@ description: Use when the owner says "check in", asks to onboard a repo to Linea
 # Check-in
 
 The record split: the store (Linear, or docs/workstreams.md; see "Store") holds delivery state, gh holds facts, and memory files hold learnings and
-the handoff narrative. The merge gate is unchanged: the conclusion, at the head SHA, of the CI check the repo's instructions name as its merge gate (none named: every check from `gh pr checks`).
+the handoff narrative. The merge gate is unchanged: the conclusion, at the head SHA, of the CI check the repo's instructions name as its merge gate (none named: every check from `gh pr checks`, each of which must be `pass`; no checks at all records `no_ci` only when the repo has no workflow on its default branch and no required check for its PRs, otherwise the gate is pending).
 
 ## Store
 Repo root has .linear.json: the store is Linear (below, unchanged). Otherwise the store is the tracked file
@@ -76,7 +76,7 @@ shapes listed in Step 5 and the AFK record shapes in "Store".
 
 Find PRs from the description's `Refs`/PR links and `gh pr list --search "<KEY>-n in:body"`. For each:
 - `gh pr view <n> --json state,headRefOid,baseRefName,mergeable,mergedAt` (re-query once if headRefOid looks stale)
-- `gh run list --commit <headRefOid> --workflow <merge-gate workflow> --json conclusion,status -L 1` (gate named as a check, or none named: `gh pr checks <n> --json name,state,bucket`)
+- `gh run list --commit <headRefOid> --workflow <merge-gate workflow> --json conclusion,status -L 1` (gate named as a check, or none named: `gh pr checks <n> --json name,state,bucket`, every check `pass`; an empty list records `gate no_ci @ <sha7>` only when the repo has no workflow on its default branch and no required check for its PRs, otherwise `gate pending @ <sha7>`)
 - `gh pr list --head <branch> --base dev --state merged` and `--base main --state merged`
 
 The derived state comes from these:

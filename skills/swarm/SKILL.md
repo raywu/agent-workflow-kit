@@ -60,10 +60,10 @@ number. If the doc is missing, run Bootstrap.
    explicit NON-goals. Constraints and standing operator gates. Then lanes, split by
    ownership boundary per contract §4.
 2. **Write the doc** — contract §1 skeleton, with the deltas in "Doc deltas" below.
-3. **Get standing merge authorization** (see "Operator gates").
+3. **Get standing merge authorization** (see "Operator gates"). The same question also names pushing the `swarm/state-<workstream>` branch, in case Cycle state moves there (Integration loop, step 3), so the owner's go covers those pushes; that branch never merges.
 4. **State projected cost before spawning anything**: `N lanes → ~2N subagent runs,
-   ~N CI runs, +1 reviewer and +1 CI run per bounce`. Default cap **4 concurrent
-   lanes**; above that needs explicit operator opt-in for that cycle.
+   ~N CI runs, +1 reviewer and +1 CI run per bounce`. Cap **4 concurrent
+   lanes** (not a workflow-rules default); above that needs explicit operator opt-in for that cycle.
 
 **Speed advice:** at Bootstrap, and at each wave transition or when a lane goes `blocked`, spawn
 the scheduler via `spawn-role swarm-scheduler` in parallel (never a barrier; never override role pins).
@@ -174,7 +174,7 @@ high, never by lowering the release reviewer below `high`, or the lane below `me
 **Reviewer prompt carries:** branch, base, **the verified head SHA**, the check names
 that passed at it, the lane's acceptance criteria, goal + non-goals, the ownership row (so
 it can flag boundary violations, which `/review` alone cannot know about), and a
-**mutant budget** — default 5; 10 when the lane shipped no harness of its own, since
+**mutant budget** — 5; 10 when the lane shipped no harness of its own, since
 nothing else is exercising the tests.
 
 **The reviewer's job is two halves, and it owns neither oracle.**
@@ -220,7 +220,7 @@ contract §8, and merging without doing it is how an unverified claim becomes a 
 2. Re-review after the fix, by a fresh reviewer.
 3. Cap at **two attempts, one counter per lane covering every retry path**: review
    FAILs, rebase re-reviews, `pr_url` verification failures, null returns. Exempt: one
-   update of a behind lane (Merge, step 3) per lane, because it answers no failure and runs
+   update of a behind lane (step 3, "Merge, serialized") per lane, because it answers no failure and runs
    right before that lane's merge; any further update counts as an attempt, and
    a FAIL at its new head still counts. Per-path
    counters do not terminate — a lane can PASS, go stale, rebase, re-review, go stale
@@ -267,21 +267,21 @@ a review verdict as a milestone receipt.
    `docs/plans/` cannot conflict with a lane touching code, so this costs nothing. If the
    repo enforces "branch must be up to date before merging", move Cycle state to a
    `swarm/state-<workstream>` branch that never merges to main. Waiving that protection is
-   the owner's call, never the agent's. When that protection blocks a lane that is behind
+   the owner's call, never the agent's. Pushing that branch is not a lane-branch push: it needs the owner's confirmation unless their Bootstrap go names it. When that protection blocks a lane that is behind
    main but not conflicting, you (the integrator) update only the next lane to merge, right
    before its merge and only while it is quiescent, with `gh pr update-branch <pr>` (a merge
    from main, never a rebase). That update commit needs the owner's confirmation, even under
    AFK: GitHub makes the commit, so the follow-up-commit grant is not read to cover it.
    Until the owner confirms, file it as a queue row. Tell the lane to pull before its next
    push and never to force-push over the update. The new head then needs green CI and a
-   fresh reviewer's verdict at that SHA, as in step 2.
+   fresh reviewer's verdict at that SHA, as in step 2. Verify that new head first (`gh pr view <pr> --json headRefOid`) and brief the reviewer with it.
 
    After each merge, re-check open branches against the new main: non-conflicting ones
    merge as-is; for one that now conflicts, `message-live-subagent` its **still-live authoring
    lane** to rebase, re-run its acceptance commands, and push — then a reviewer re-checks
    the rebased diff. The lane has the code loaded and you do not. Only rebase a
    *quiescent* lane (PR reviewed and waiting, per Cycle state); if it is dead or
-   unreachable, rebase it yourself. A lane that already took an update from main resolves a later conflict by merging main into its branch, never by rebasing, so no push overwrites the update.
+   unreachable, rebase it yourself (or, if it took an update, merge main into it, as below). A lane that already took an update from main resolves a later conflict by merging main into its branch, never by rebasing, so no push overwrites the update.
 
    **Release on merge, in the same turn.** Confirm the merge with
    `gh pr list --head <b> --state merged --json number` (non-empty) — never
@@ -319,7 +319,7 @@ The operator grants it once at bootstrap and ordinary code merges then flow with
 re-asking — re-asking per batch would reintroduce exactly the cycle latency `/swarm`
 exists to remove, since rolling waves make merges continuous rather than batched.
 
-It does **not** extend to: a merge whose verdict carries `ci.conclusion` `no_ci`, schema migrations, deploys, anything destructive or
+It does **not** extend to: a merge whose verdict carries `ci.conclusion` `no_ci`, a `gh pr update-branch` commit, schema migrations, deploys, anything destructive or
 irreversible, force-pushes, or changes touching production credentials. Those need
 explicit per-action confirmation no matter how fast the loop is running. **A PR you
 cannot confidently classify is gated, not ordinary.**
