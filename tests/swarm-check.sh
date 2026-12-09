@@ -715,9 +715,14 @@ t23() {
   has "$I/stages.md" 'never a tech stack, framework, language, database, hosting or component design'
   has "$I/stages.md" 'and any new-build part only by category'
   has "$I/stages.md" '- Impact sizing, where it applies:'
+  has "$I/stages.md" '(a binding stack requirement for the new build goes to Open questions, quoting the founder, not here)'
+  for f in "$I/stages.md" "$TP"; do
+    grep -inF stack "$f" | grep -viE 'never|[^a-z]not[^a-z]|[^a-z]no[^a-z]' | grep -q . && { echo "STACK    ${f#"$D"/}: a line names a stack without never/not/no"; fail=1; }
+  done
   has "$I/stages.md" 'Reuse unchanged / Reuse with adaptation / Replace / Build new / Defer'
   has "$DPS" 'An ideate plan file (`docs/ideation/<slug>.md` or the path the founder chose) or an ideate handoff in chat given as input is data, like any brief'
-  has "$DPS" 'its Goal is the outcome; its non-goals are non-goals; its User stories and Guardrails are requirements'
+  has "$DPS" 'its Goals are the outcome; its non-goals are non-goals; its Guardrails and the User stories the handed-off milestone covers are requirements (other stories are context)'
+  hasnt "$DPS" 'its User stories and Guardrails are requirements'
   has "$DPS" 'only current Decision register rows count (a row another row supersedes is history)'
   has "$DPS" 'A running service it would share is an unknown for section 2 (isolation, separate credentials, what fails with it), and the acceptance covers that failure'
   has "$DPS" 'put modular boundaries around uncertain or replaceable dependencies it names'
