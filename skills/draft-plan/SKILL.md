@@ -24,7 +24,7 @@ The repo has a workstream store (check-in): at the plan/queue stop, an integrato
 
 Small task (one boundary, few files, no gate): brief <=5 lines, no separate prompt or prompt critique; the author writes the plan directly; one combined independent reviewer; output = next action, verdict, plan.
 
-Precedence: the strictest applicable rule wins, whatever its source (global, project, memory, brief), except that a default listed in the workflow rules' "Defaults and invariants" yields to the owner's global or the repo's own instructions. A session instruction relaxes a stricter rule, a listed default included, only when it names that rule, and no instruction loosens an invariant, even by naming it. Gates and Always rules are never relaxed by a session instruction; only the owner's explicit consent for that action opens a gate. Authorization already given for this task stays valid in scope; never re-ask because a phase ended. Planning never authorizes implementation, installs, remote writes, deploys or main merges.
+Precedence: the strictest applicable rule wins, whatever its source (global, project, memory, brief), except that a default listed in the workflow rules' "Defaults and invariants" yields to the owner's global or the repo's own instructions. Where both set the same default, the global one wins. A session instruction relaxes a stricter rule, a listed default included, only when it names that rule, and no instruction loosens an invariant, even by naming it. Gates and Always rules are never relaxed by a session instruction; only the owner's explicit consent for that action opens a gate. Authorization already given for this task stays valid in scope; never re-ask because a phase ended. Planning never authorizes implementation, installs, remote writes, deploys or main merges.
 
 Gates: main merge (consent covering that release); any CLAUDE.md change (exact patch approved); destructive or irreversible acts; credentials.
 
@@ -55,15 +55,15 @@ The mock round is a default that the owner's global or the repo's own instructio
   the device they review on (default: their phone).
   Extending an existing surface: before building, record the incumbent (commit SHA and served route), its real
   entry point, visual patterns, state owner and interaction hooks, each with a source anchor; say what the change
-  alters and what the mock reuses. Build from that entry point; an earlier mock is never the source of truth for unchanged behaviour.
+  alters and what the mock reuses. Build from that entry point; an earlier mock is never the source of truth for unchanged behaviour. Step 1's publish rule still decides where it is served.
   Reusing only tokens or data files, or copying markup or state code in place of the product path, is not reuse.
   A second design system, renderer, navigation or state controller needs an owner-approved exception
   (the owner's own answer, never an AFK auto-decision), narrowly scoped, backed by a demonstrated
   constraint and recorded in the plan; a platform or permission difference authorizes only the smallest adapter.
   A surface that reuses or sits inside an existing route, component or interaction is never brand-new. Only a brand-new
-  surface skips these three mock-round gates (this record, step 2's paired evidence, step 4's parity checks), by writing
+  surface skips these three mock-round gates (this record, step 2's incumbent-and-mock captures, step 4's three checks), by writing
   "No incumbent: <reason>", where the reason names what was searched (routes, components, entry points); a fresh
-  subagent as in section 7 ("Independent") confirms the claim before the first round is offered, under AFK too.
+  subagent as in section 7 ("Independent") confirms the claim before the first round is offered, under AFK too. If it does not confirm, an incumbent exists: run the full round.
 2 The URL opens on that device. Query params seed every state under review (`?scenario=<id>`). Every round shows
   a revision id on screen and in the URL. Before each round is offered, open the URL as the owner will
   (at that device's width, signed in as the owner, no local files, from a network path that device uses: never
@@ -85,7 +85,7 @@ The mock round is a default that the owner's global or the repo's own instructio
   and every reviewer brief (section 7's design review and the build's independent reviewer) carry three checks: trace
   the incumbent and candidate paths to source; run the parity check on the candidate against the incumbent, and also on an
   intentional mismatch (must fail) and on the incumbent against itself (must pass), counting each run only per §8 "Receipts"
-  (`../_shared/coordination-contract.md`); and keep behaviour and
+  (`../_shared/coordination-contract.md`), where the mismatch is the smallest change a user would notice and the candidate is the mock published in 3b for section 7's design review and the build for the build's reviewer; and keep behaviour and
   appearance checks separate. A check that proves only that the candidate works (a generic browser capability, or the
   mock checked against itself) is no pass. Host-specific delegation or fallback is verified separately, never as parity.
   A plan that says "No incumbent" puts that claim and what was searched in every reviewer brief, so step 4's reviewers re-check it.
@@ -110,7 +110,7 @@ Outside voice (optional, never a gate): for a plan that changes architecture, a 
 Findings: id, severity (blocker/high/medium/low), disposition (fixed / rejected with evidence / owner decision), evidence. Ask the owner only on real trade-offs.
 
 ## 8 Readiness, rounds
-Ready when all pass: (1) no open blocker or high; (2) every assumption verified, gated, accepted by the owner, or recorded as an AFK routine reversible decision; (3) smallest approach justified; (4) each phase has prereqs, owner, deliverable, observable acceptance; (5) dependencies verified or listed as prerequisites; (6) verification covers affected behaviour and failure cases, and every verify command names how it is seen to fail; (7) recovery feasible; (8) precise continuation point; (9) unambiguous scope and stop. Never relabel a blocker as a limitation. No numeric score.
+Ready when all pass: (1) no open blocker or high; (2) every assumption verified, gated, accepted by the owner, or recorded as an AFK routine reversible decision; (3) smallest approach justified; (4) each phase has prereqs, owner, deliverable, observable acceptance; (5) dependencies verified or listed as prerequisites; (6) verification covers affected behaviour and failure cases, and every verify command names how it is seen to fail; (7) recovery feasible; (8) precise continuation point; (9) unambiguous scope and stop, and a UI or interaction plan either records its 3b mock round or writes "Mock round skipped: <reason>". Never relabel a blocker as a limitation. No numeric score.
 Rounds: up to 3 per approach. A 3rd failed round (or a structural flaw sooner) -> regroup: lessons, a smaller or different subplan, up to 2 fresh rounds on it. Requirements carry over; no gate waived. Still failing: report what is open and the next bounded action.
 
 ## 9 Output, tracking
