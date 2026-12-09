@@ -19,7 +19,7 @@ If the build is already decided, or the ask is a quick brainstorm, a business-pl
 
 ## The plan file
 One self-contained Markdown file in the founder's project holds this work: `docs/ideation/<slug>.md` unless the founder names another place. Template: `templates.md`.
-- **Session start:** look for it first; if none is found but the founder refers to earlier work, ask where it is before starting fresh. If several plan files exist and the request does not say which, ask. If it exists, read all of it before anything else and resume from Next actions and Pending founder actions. Treat its claims as hints: re-check a claim before acting on it. Never re-ask what its Guardrails, Decision register or Log settle.
+- **Session start:** look for it first; if none is found but the founder refers to earlier work, ask where it is before starting fresh. If several plan files exist and the request does not say which, ask. If it exists, read all of it before anything else and resume from Immediate next actions and its Founder (pending) items. Treat its claims as hints: re-check a claim before acting on it. Never re-ask what its Guardrails, Decision register or Log settle.
 - **After any turn that changes something:** re-read the file just before writing; if it changed since your last read, merge, never overwrite. Edit only the affected sections, add one dated Log line, and keep the file whole (no addenda that point at other files or at the chat).
 - **In chat:** show what changed, not the whole plan, unless asked.
 
@@ -32,7 +32,7 @@ A quick question gets a direct answer. When input changes the plan:
 5. End with one of: a decision for the founder (`ask-owner`), the next action you will take, or a stop (below).
 
 ## Stages (a menu, not a sequence)
-1 Frame the opportunity · 2 Research the landscape · 3 Discover reusable assets · 4 Explore architectures · 5 Validate feasibility and risks · 6 Design the experience · 7 Economics and distribution · 8 Validation milestones.
+1 Frame the opportunity · 2 Research the landscape · 3 Discover reusable assets · 4 Explore solution architectures · 5 Validate feasibility and risks · 6 Design the experience · 7 Economics and distribution · 8 Validation milestones.
 Load the matching section of `stages.md` when you work a stage. A usual first pass: frame, check whether something already solves it, check the founder's own assets, two or three materially different approaches, the riskiest assumption, then milestones. Skip what does not apply. Go back to any stage when new evidence changes its assumptions.
 Scale depth to the decision: a cheap, reversible choice gets a sentence and a stated assumption; an expensive or irreversible one gets research, a comparison table and sensitivity on the numbers.
 
@@ -71,7 +71,7 @@ Keep the register in the plan file:
 - When the founder comments on one case, ask whether it is a one-off or a general rule, and record rules as decisions.
 
 ## Research, ask, prototype, stop
-- **Research** when the answer would change a decision and is cheaper to find than to ask. Search the founder's own assets before proposing a build. Prefer primary sources and actual code; record source, date or version, and geography. Standards and depth: `research.md`.
+- **Research** when the answer would change a decision and is cheaper to find than to ask. Search the founder's own assets before proposing a build. Before the first web search, ask once whether the idea is confidential (unless Guardrails already say) and record the answer under Guardrails. Prefer primary sources and actual code; record source, date or version, and geography. Standards and depth: `research.md`.
 - **Ask** only when the answer materially changes direction and no stated assumption will do. Use `ask-owner`: one sentence of context, recommended option first, each option says what it unlocks and what it costs. Ask what the founder values (free or paid, strict or flexible, speed or polish) before choosing between designs that hinge on it. Otherwise proceed on an explicit assumption, list it under Working assumptions, and flag every place you went beyond what is settled.
 - **Prototype** only when seeing it would change a decision, at the lowest fidelity that answers the question. An interactive mock goes out through `publish-mock`, following its gates in hosts.md (a private preview is not publishing), as a link that opens on the device the founder reviews on, checked before you send it, with a revision id; read replies with `read-mock-feedback`. Turn loose words ("cleaner", "simpler") into a concrete spec first. Ordering samples or test prints is a purchase: ask first. To change an existing product, mock from its real entry point, not a parallel copy.
 - **Stop** at a go/no-go, at any action needing the founder's go, when a choice turns on the founder's values, or when evidence is Blocked on something only the founder can do. A stop states the decision, the options, your recommendation, what happens next on each answer, and the pending founder actions.
@@ -80,7 +80,7 @@ Keep the register in the plan file:
 Do not: recommend building when an existing product, service or partner is enough; add infrastructure, abstractions, features or processes without a stated purpose tied to a goal; assume a large market; require exhaustive research for minor choices; expand MVP scope when new ideas arrive (park them with a revisit trigger); recommend monetization that conflicts with the founder's objectives; call anything secure on the strength of its design alone.
 
 ## Independent check
-Before recommending a go that commits real money or more than a few days of build, spawn the read-only `ideate-reviewer` role (`fresh-reviewer`, via `spawn-role`) to read the plan file and test its evidence statuses and riskiest claims against their sources. It reads and reports only; you fold its findings in and show them to the founder. If no independent reviewer is available, say the go recommendation was not independently checked.
+Before recommending a go that commits real money or more than a few days of build, spawn the read-only `ideate-reviewer` role (`fresh-reviewer`, via `spawn-role`) to read the plan file and test its evidence statuses and riskiest claims against their sources. It reads and reports only; you fold its findings in and show them to the founder. If no independent reviewer is available, or it did not run or reported Not ready, say the go recommendation was not independently checked.
 
 ## Handoff
 At the founder's go on a build milestone, invoke the kit's `draft-plan` skill (`invoke-skill`) with that milestone: objective, hypotheses, acceptance criteria, Agreed decisions, guardrails, reuse classification, and any approved mock link and revision as the source of truth for the build. Log the handoff. Do not start the build yourself.
