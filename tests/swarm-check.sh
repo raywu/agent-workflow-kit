@@ -306,6 +306,9 @@ t13() {
   has "$W" '**Re-read before acting.**'
   has "$W" '**What it grants, without a fresh per-action confirmation.**'
   has "$S" 'Merge authorization is standing per workstream, with named categories always gated.'
+  has "$W" '- Merge a PR with `gh pr merge <n> --merge --match-head-commit <sha>` (no `--delete-branch`; `<sha>` is the SHA below) once BOTH'
+  has "$S" 'Each merge passes `--match-head-commit <sha>` to `gh pr merge`, with `<sha>` the verified head SHA the reviewer ruled on'
+  has "$W" 'A build yes confirms what Phase ends (Gates) lists for it, and nothing more.'
   n=$(awk '/^## Consent$/{f=1} /^## AFK mode$/{f=0} f' "$W" | wc -l)
   [ "$n" -le 6 ] || { echo "TOOLONG  rules/workflow.md: Consent block is $n lines (>6)"; fail=1; }
   n=$(wc -c < "$W"); [ "$n" -lt 32768 ] || { echo "TOOBIG   rules/workflow.md: $n bytes"; fail=1; }
@@ -447,6 +450,13 @@ t18() {
   has "$O" 'If your Linear plan limits teams or issues, check them first'
   has "$O" 'each with its description from the Labels table'
   has "$S" 'If the workspace'"'"'s Linear plan caps issues, that cap is shared by every team in it.'
+  has "$S" 'Every check-in run (Steps 0-7) ends with this step. Call `ask-owner` (../_shared/hosts.md) once per batch, up to the host'"'"'s cap, until every open item has been asked;'
+  has "$S" 'where the host ends the turn per batch (hosts.md Rules), continue on the owner'"'"'s next message.'
+  has "$S" 'A question asked outside `ask-owner` (its Fallback form counts), or a check-in that ends with open items and no `ask-owner` call (except a parked gate question under AFK, below), does not count.'
+  has "$S" 'Under AFK, a parked gate question is listed, and asked only as the workflow rules'"'"' "Under AFK" (Phase ends) allows.'
+  has "$S" 'every blocker (a failed or pending merge gate, a review FAIL past its bounce cap, a parked gate question such as a build or merge go, a missing tool or access)'
+  has "$S" 'With no open items, say "Nothing needs your input." in one line.'
+  has "$S" 'blocker, and pending decision (Step 7): one question per item'
   for e in 'delivery=(group, single-select)' 'planned=delivery' 'building=delivery' 'on-dev=delivery' 'dev-qa-passed=delivery' 'main-held=delivery' 'released=delivery' 'paused=(none)' 'owner-decision=(none)' 'chain=(group, single-select)' 'chain-1=chain' 'chain-2=chain' 'chain-3=chain' 'chain-4=chain' 'chain-5=chain'; do
     l=${e%%=*}; p=${e#*=}
     r=$(awk -F' [|] ' -v l="| $l" -v p="$p" '$1==l{m++} $1==l && $2==p && $3 ~ /[.] [|]$/{n++} END{print (n==1 && m==1) ? "ok" : "bad"}' "$O")
@@ -737,8 +747,18 @@ t23() {
   has "$I/stages.md" 'not new research and not a build authorization'
   has "$I/stages.md" 'Analytics and success measures is present, or says'
   has "$I/stages.md" 'never as verified'
-  has "$I/stages.md" 'material added after it is named as not covered'
+  has "$I/stages.md" 'material added after it, including fixes made in this pass, is named as not covered'
   has "$I/stages.md" 'A missing number is not by itself a blocker'
+  has "$I/SKILL.md" 'hand off the product milestone it tests, limited to that experiment'
+  has "$I/stages.md" 'An undefined primary outcome or a contradictory product rule is resolved with the founder or explicitly bounded (an Open question saying what it blocks) before any handoff or calling the ideation ready.'
+  has "$I/stages.md" 'A bounded one that blocks the milestone being handed off stops that handoff until the founder resolves it.'
+  has "$I/stages.md" 'Mark each rule Agreed (a founder decision in the Decision register), Proposed (yours), or verified current behaviour (with its evidence status).'
+  has "$I/stages.md" '- Before recommending a build, check the founder'"'"'s current tool (if any) and at least two alternative offerings against the goal, each with its evidence status; if you cannot find two alternatives, say so and ask the founder for any they know.'
+  has "$I/stages.md" 'are the build plan'"'"'s; one that decides feasibility goes to Open questions as a technical unknown.'
+  hasnt "$I/stages.md" 'unless one decides feasibility'
+  has "$TP" '- Go/no-go thresholds: <marked "proposed" until measured; behavioural evidence preferred; never build acceptance>'
+  has "$TP" 'each with its go/no-go thresholds and decision'
+  hasnt "$TP" 'Acceptance criteria: <thresholds'
   has "$I/stages.md" 'go on one that needs build work hands it off with that product milestone'
   has "$I/stages.md" 'limited to the work that experiment needs: it is not approval for wider scope'
   has "$I/SKILL.md" 'Run the completeness pass (`stages.md`) before any handoff.'
@@ -751,7 +771,12 @@ t23() {
   has "$I/SKILL.md" 'Never re-ask what its Guardrails, Decision register or Log settle.'
   has "$DPS" '(with no milestone named, ask which one); with a validation milestone named alone, ask which product milestone it serves'
   has "$DPS" "the go on any validation milestone that the product milestone depends on or tests is a precondition, not acceptance, and a validation milestone's thresholds are never build acceptance"
-  has "$DPS" 'the milestone'"'"'s experience rules and success measures read the same way (Agreed: requirements; Proposed: unknowns; verified current behaviour: facts to re-check)'
+  has "$DPS" 'a product milestone handed off from a validation milestone'"'"'s go is planned only to the work that experiment needs, and anything wider is a non-goal;'
+  has "$DPS" 'the milestone'"'"'s experience rules and success-measure definitions and instrumentation read the same way (Agreed: requirements; Proposed: unknowns; verified current behaviour: facts to re-check)'
+  has "$DPS" 'an Agreed one without a current Decision register row quoting the founder with a date counts as Proposed'
+  has "$DPS" 'success-measure baselines and targets are context, never build acceptance'
+  has "$DPS" 'product milestones not handed off are context, launch dependencies are unknowns, and claims the Independent check did not cover are hints to re-check'
+  hasnt "$DPS" 'experience rules and success measures read the same way'
   has "$I/SKILL.md" 'choose, compare or recommend a tech stack for the build, or record a stack preference (the build plan'"'"'s job; naming existing products and assets is fine);'
   has "$I/SKILL.md" "with the plan file's path (if there is one) and that milestone:"
   has "$I/SKILL.md" 'Template (PRD on top)'
@@ -815,7 +840,9 @@ t25() {
   a=$(grep -n '^\*\*How updates and questions read' "$W" | cut -d: -f1); b=$(grep -nx '## Phase ends' "$W" | cut -d: -f1); c=$(grep -nx '## Consent' "$W" | cut -d: -f1)
   { [ -n "$a" ] && [ -n "$b" ] && [ -n "$c" ] && [ "$a" -lt "$b" ] && [ "$b" -lt "$c" ]; } || { echo "ORDER    rules/workflow.md: ## Phase ends must sit after How updates and questions read and before ## Consent"; fail=1; }
   X=$(mktemp); awk '/^## Phase ends$/{f=1;next} /^## /{f=0} f' "$W" > "$X"
-  for s in 'never end the turn with only a report (draft-plan queue mode stays report-only).' 'recommended option = continue' 'where the host'"'"'s `ask-owner` ends the turn (hosts.md), on the owner'"'"'s next message that answers it, resuming from the recorded question' 'One question per gate; never batch gates so one hides another.' 'Record a no or another pick, and do not re-ask it this session.' '- **Gates.** Ideation to planning (the founder'"'"'s go on a milestone), planning to build, review to merge (outside a standing merge grant) and starting queued work each need a go; build to review does not.' 'a build yes is the explicit go a plan never gives, for that plan only, and confirms that lane'"'"'s commits in its worktree, ordinary pushes of its own lane branch and opening its PR, never a merge, a force-push or a branch deletion;' 'a merge yes covers that PR at its verified head SHA, and a no-CI merge stays operator-gated.' 'ask in that turn for the input that unblocks the next phase' 'offer only the next `planned` workstream' 'skip `paused`, `owner-decision`, work assigned to someone else, and `<repo>#afk`' 'With no Ready plan, a yes starts its planning' 'With a Ready plan, the question is that plan'"'"'s build go (Gates).' '`start <branch>` fires only when a build lane is created after a build go' 'Only the integrator asks' '- **Under AFK.** Phases that need no go continue, and after a workstream'"'"'s last merge the next queued workstream'"'"'s planning starts without a question (Next queued);' 'its build and every other gate still need a go. A question whose yes opens a gate' 'is never auto-picked under "Decisions while I'"'"'m away": it proceeds only on an exact `pre-approved:` match (afk skill, step 4)' 'ask it through `ask-owner` only once no unblocked work remains, so a blocking `ask-owner` never stalls unblocked work.'; do grep -qF -- "$s" "$X" || { echo "MISSING  rules/workflow.md (## Phase ends): $s"; fail=1; }; done
+  for s in 'never end the turn with only a report (draft-plan queue mode stays report-only).' 'recommended option = continue' 'where the host'"'"'s `ask-owner` ends the turn (hosts.md), on the owner'"'"'s next message that answers it, resuming from the recorded question' 'One question per gate; never batch gates so one hides another.' 'Record a no or another pick, and do not re-ask it this session.' '- **Gates.** Ideation to planning (the founder'"'"'s go on a milestone), planning to build, review to merge (outside a standing merge grant) and starting queued work each need a go (except the planning Under AFK starts after a last merge); build to review does not.' 'a build yes is the explicit go a plan never gives, for that plan only, and confirms that lane'"'"'s commits in its worktree, ordinary pushes of its own lane branch and opening its PR, never a merge, a force-push or a branch deletion;' 'a merge yes covers that PR at its verified head SHA (merge with `--match-head-commit <sha>`), and a no-CI merge stays operator-gated.' 'ask in that turn for the input that unblocks the next phase' 'offer only the next `planned` workstream' 'skip `paused`, `owner-decision`, work assigned to someone else, and `<repo>#afk`' 'With no Ready plan, a yes starts its planning' 'With a Ready plan, the question is that plan'"'"'s build go (Gates).' '`start <branch>` fires only when a build lane is created after a build go' 'Only the integrator asks' '- **Under AFK.** Phases that need no go continue, and after a workstream'"'"'s last merge the next queued workstream'"'"'s planning starts without a question (Next queued);' 'its build and every other gate still need a go. A question whose yes opens a gate' 'is never auto-picked under "Decisions while I'"'"'m away": it proceeds only on an exact `pre-approved:` match (afk skill, step 4)' 'ask it through `ask-owner` only once no unblocked work remains, so a blocking `ask-owner` never stalls unblocked work.'; do grep -qF -- "$s" "$X" || { echo "MISSING  rules/workflow.md (## Phase ends): $s"; fail=1; }; done
+  for s in '(under AFK the regroup rule comes first)' 'so a blocking `ask-owner` never stalls unblocked work. Silence is declined.' 'Another repo'"'"'s queue stays that repo'"'"'s.' 'If the next phase needs no go, or authorization already given covers it, start it.' 'the latest approved roadmap order, else priority, then oldest;' 'otherwise it parks: record it in a stopping-point comment naming the question,' 'recommended option = continue (unless the evidence supports another option, then that one),' 'Also skip an item whose recorded trigger has not fired or whose blocker is still open.' 'A yes is consent for exactly what the question named (Consent):'; do grep -qF -- "$s" "$X" || { echo "MISSING  rules/workflow.md (## Phase ends): $s"; fail=1; }; done
+  grep -qxF -- '- **Who asks.** Only the integrator asks; a subagent ends with its report and the integrator asks.' "$X" || { echo "MISSING  rules/workflow.md (## Phase ends, whole line): - **Who asks.** Only the integrator asks; a subagent ends with its report and the integrator asks."; fail=1; }
   if grep -qF '<!--' "$X"; then echo "PRESENT  rules/workflow.md (## Phase ends): <!--"; fail=1; fi
   awk '/^## Output$/{f=1;next} /^## /{f=0} f' "$R" > "$X"
   for s in 'approved order is not approval to start any item, except that under AFK, after a workstream'"'"'s last merge, the next queued workstream'"'"'s planning starts per the workflow rules'"'"' Phase ends;' 'Phase ends; outside AFK the agent asks.'; do grep -qF -- "$s" "$X" || { echo "MISSING  skills/roadmap/SKILL.md (## Output): $s"; fail=1; }; done
@@ -832,7 +859,8 @@ t25() {
   hasnt "$P" 'auto-started queued work'
   has "$I" 'pending founder actions; ask it per the workflow rules'"'"' Phase ends.'
   has "$S" '7. **Escalate only real forks.** At a gate, a blocker or a workstream'"'"'s last merge, ask per the workflow rules'"'"' "Phase ends".'
-  has "$C" 'owner pauses the session, planning starts on a queued workstream,'
+  grep -E '^\| stop \|' "$C" 2>/dev/null | grep -qF -- 'owner pauses the session, planning starts on a queued workstream,' || { echo "MISSING  skills/check-in/SKILL.md (| stop | row): owner pauses the session, planning starts on a queued workstream,"; fail=1; }
+  has "$D/skills/afk/SKILL.md" 'matches it exactly, no re-plan since it was given changed that action, and that grant'"'"'s own conditions hold at action time'
 }
 
 t26() {
