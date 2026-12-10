@@ -784,7 +784,7 @@ t23() {
 }
 
 t24() {
-  local M="$D/README.md" sec q n x
+  local M="$D/README.md" sec q n x c
   nofile "$M" 'What you get' && return 0
   for x in '## What you get' '## Quick start'; do
     n=$(grep -cx -- "$x" "$M"); [ "$n" = 1 ] || { echo "COUNT    README.md: '$x' x$n, expected 1"; fail=1; }
@@ -796,6 +796,14 @@ t24() {
     n=$(basename "$x" .md); [ "$n" = _shared ] && continue
     printf '%s\n' "$sec" | grep -qE "^\| \`$n\` \|" || { echo "MISSING  README.md: What you get row for \`$n\`"; fail=1; }
   done
+  for n in $(printf '%s\n' "$sec" | sed -n 's/^| `\([^`]*\)` |.*/\1/p' | sort -u); do
+    [ -d "$D/skills/$n" ] || [ -f "$D/agents/$n.md" ] || { echo "STALE    README.md: What you get row \`$n\` has no skills/$n/ or agents/$n.md"; fail=1; }
+    c=$(printf '%s\n' "$sec" | grep -cE "^\| \`$n\` \|"); [ "$c" = 1 ] || { echo "COUNT    README.md: What you get row \`$n\` x$c, expected 1"; fail=1; }
+  done
+  for x in '| `afk` | you step away and let routine work continue, including merging a PR into main once CI is green and an independent reviewer passed it |' 'Rows marked (agent) are dispatched by the skills or your main session, not run by hand.'; do
+    printf '%s\n' "$sec" | grep -qxF -- "$x" || { echo "MISSING  README.md (What you get): $x"; fail=1; }
+  done
+  has "$M" 'a merge into main needs your consent or a standing grant with green CI and an independent PASS or PASS_WITH_NITS.'
   q=$(awk '/^## /{f=($0=="## Quick start")} f' "$M")
   for x in '(#dependencies)' '(#place-the-kit)' '(#verify)'; do printf '%s\n' "$q" | grep -qF -- "$x" || { echo "MISSING  README.md: Quick start link $x"; fail=1; }; done
   for x in '## Dependencies' '## Place the kit' '## Verify'; do grep -qx -- "$x" "$M" || { echo "MISSING  README.md: heading $x"; fail=1; }; done
