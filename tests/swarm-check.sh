@@ -887,8 +887,10 @@ t27() {
   c=$(printf '%s\n' "$row" | awk -F'|' '{print $3}')
   for s in 'keep running across turns' 'message-live-subagent' 'Not claimed:'; do printf '%s\n' "$c" | grep -qF -- "$s" || { echo "MISSING  skills/_shared/hosts.md (keep-running, Claude): $s"; fail=1; }; done
   c=$(printf '%s\n' "$row" | awk -F'|' '{print $4}')
-  for s in 'Unverified on codex-cli 0.174.0 (2026-12-10):' 'keeps running after the parent'"'"'s turn ends' 'interrupts the turn or its children' 'how the parent learns a child finished' 'record each running child' 'never re-spawn a child that may still be running' 're-spawn it only on the owner'"'"'s go once it is reported blocked.' 'Re-verify this row after any Codex upgrade.'; do printf '%s\n' "$c" | grep -qF -- "$s" || { echo "MISSING  skills/_shared/hosts.md (keep-running, Codex): $s"; fail=1; }; done
+  for s in 'Live-tested on codex-cli 0.174.0 with app-server 0.175.0 (2026-12-10, `codex exec --remote`):' 'kept running after the parent'"'"'s turn ended' 'its result did not reach the parent'"'"'s next turn on its own' 'From source only, not live-tested:' 'leaves its children running' 'record each running child' 'never re-spawn a child that may still be running' 're-spawn it only on the owner'"'"'s go once it is reported blocked.' 'Re-verify this row after any Codex upgrade.'; do printf '%s\n' "$c" | grep -qF -- "$s" || { echo "MISSING  skills/_shared/hosts.md (keep-running, Codex): $s"; fail=1; }; done
   printf '%s\n' "$c" | grep -qE -- '(^| )Verified on' && { echo "PRESENT  skills/_shared/hosts.md (keep-running, Codex): a verified claim"; fail=1; }
+  has "$CL" '- Codex: a spawned agent keeps running after the main turn ends (tested live on codex-cli 0.174.0), but its result does not reach the next turn on its own, so the agent records each running agent before it ends a turn and reads them on the next (`skills/_shared/hosts.md`, `keep-running` row).'
+  hasnt "$CL" 'Codex: whether a spawned agent keeps running after the main turn ends is not yet verified'
   c=$(printf '%s\n' "$row" | awk -F'|' '{print $5}')
   printf '%s\n' "$c" | grep -qF -- 'say which lane is paused' || { echo "MISSING  skills/_shared/hosts.md (keep-running, Fallback): say which lane is paused"; fail=1; }
   has "$H" 'Feature flags re-checked on codex-cli 0.174.0 (2026-12-10): unchanged; tool schemas not re-checked there.'
