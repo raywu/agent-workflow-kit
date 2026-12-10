@@ -868,7 +868,7 @@ t26() {
   local PH='never end the turn with only a report'
   n=$(grep -cx -- '## v0.2.0' "$CL" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    CHANGELOG.md: '## v0.2.0' x${n:-0}, expected 1"; fail=1; }
   sec=$(awk '/^## /{f=($0=="## v0.2.0")} f' "$CL" 2>/dev/null)
-  for s in '**Continue between phases.**' 'Only your main session asks; a subagent ends with its report.' 'pushes of its own branch and opening its PR, never a merge, force-push or branch deletion' 'Claude Code, symlinked skills and agents:' 'Nothing to re-copy: the symlinks are live' 'Claude Code, copied skills and agents:' 'Re-copy each folder in `<kit>/skills/` into `~/.claude/skills/` and each file in `<kit>/agents/` into `~/.claude/agents/`.' 'Codex:' 'replace only the kit block' 'Run `wc -c ~/.codex/AGENTS.md`' 'into `~/.agents/skills/`' 'gates too, except two changes: a build yes now also covers' 'Older forks: diff against your merge base.'; do
+  for s in '**Continue between phases.**' 'Only your integrator (main) session asks; a subagent ends with its report.' 'pushes of its own branch and opening its PR, never a merge, force-push or branch deletion' 'Claude Code, symlinked skills and agents:' 'Link any folder in `<kit>/skills/` or file in `<kit>/agents/` you don'"'"'t have yet (V1 lists them).' 'Claude Code, copied skills and agents:' 'Re-copy each folder in `<kit>/skills/` into `~/.claude/skills/` and each file in `<kit>/agents/` into `~/.claude/agents/`.' 'Codex:' 'first move any lines below the kit block to above it (or back up the file), then replace only the kit block' 'Run `wc -c ~/.codex/AGENTS.md`' 'into `~/.agents/skills/`' 'gates too, except two changes: a build yes now also covers' 'Older forks: diff against your merge base.' 'a yes starts planning, not building' 'a yes merges that PR at its reviewed commit' 'A no-CI merge stays yours, and queuing a plan still only reports.' '- Under AFK: after a workstream'"'"'s last merge, if the next planned workstream has no ready plan, the agent starts planning it without asking. Building it still needs your go, as does every other gate: a question whose yes opens a gate goes ahead only on an exact pre-approval; otherwise it waits for you.' 'Turned off, phase ends only report and open no gate.' 'also confirms its lane'"'"'s commits in its worktree, ordinary pushes of its own branch and opening its PR' 'V6 also checks one skill (roadmap), so it fails if your skills are from before v0.2.0, but not if only some were re-copied.'; do
     printf '%s\n' "$sec" | grep -qF -- "$s" || { echo "MISSING  CHANGELOG.md (## v0.2.0): $s"; fail=1; }
   done
   n=$(printf '%s\n' "$sec" | grep -F -- 'run `git pull`' | grep -cF -- 'upstream'); [ "$n" = 3 ] || { echo "COUNT    CHANGELOG.md (## v0.2.0): git pull / upstream steps x$n, expected 3"; fail=1; }
@@ -890,6 +890,29 @@ t26() {
   has "$M" 'standing grants), where a build yes counts as that confirmation for its own lane'
   has "$W" "- **Continue.** Phases: ideation, planning, build, review, merge request, then the next queued workstream. When one ends and a next phase exists, $PH"
   has "$W" '  - Continuing at a phase end (Phase ends)'
+  has "$M" 'Skills: `grep -c '"'"'Phase ends'"'"' ~/.claude/skills/roadmap/SKILL.md` (Codex: `~/.agents/skills/roadmap/SKILL.md`) prints 1 or more; skills from before v0.2.0 print 0.'
+  n=$(grep -c -- 'Phase ends' "$D/skills/roadmap/SKILL.md" 2>/dev/null); [ "${n:-0}" -ge 1 ] || { echo "COUNT    skills/roadmap/SKILL.md: V6 skill phrase 'Phase ends' x${n:-0}, expected 1 or more"; fail=1; }
+  has "$M" 'ask "Under the Phase ends heading of your workflow rules, quote the sentence of the Continue bullet that starts with When one ends"'
+  n=$(grep -cx -- '## Phase ends' "$W" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    rules/workflow.md: '## Phase ends' x${n:-0}, expected 1"; fail=1; }
+  hasnt "$CL" 'V6 checks the rules only'
+  n=$(printf '%s\n' "$sec" | grep -cF -- 'V6 also checks one skill (roadmap)'); [ "$n" = 2 ] || { echo "COUNT    CHANGELOG.md (## v0.2.0): V6 skill-check notes x$n, expected 2"; fail=1; }
+  hasnt "$CL" 'Nothing to re-copy'
+  hasnt "$CL" 'Only your main session asks'
+  hasnt "$M" 'With symlinks, an update is live at once;'
+  has "$M" 'With symlinks, an update to linked files is live at once, but link any folder in `<kit>/skills/` or file in `<kit>/agents/` you don'"'"'t have yet;'
+  has "$M" 'on update, first move any lines below the block to above it (or back up the file), then replace only the block and re-copy the skills folders.'
+  has "$M" 'Turned off, phase ends only report and open no gate.'
+  has "$M" 'and under AFK, after a workstream'"'"'s last merge, the next queued workstream'"'"'s planning starts without a question if it has no ready plan.'
+  has "$M" 'A yes covers only what its question named, and a no-CI merge stays yours.'
+  has "$M" 'a build yes also confirms that lane'"'"'s commits in its worktree, ordinary pushes of its own branch and opening its PR'
+  has "$M" 'where a build yes counts as that confirmation for its own lane'"'"'s commits in its worktree and ordinary pushes,'
+  has "$M" 'Your go at a `/swarm` Bootstrap also counts as that confirmation for that workstream'"'"'s lane commits in their worktrees, ordinary pushes of their own lane branches and the coordination-doc commits.'
+  has "$M" 'The Bootstrap also asks, as its own question, for `/swarm`'"'"'s standing merge grant (ordinary reviewed merges with green CI, never a no-CI merge); neither go by itself covers a merge, a force-push or a branch deletion.'
+  s=$(awk '/^## /{f=($0=="## Unreleased")} f' "$CL" 2>/dev/null)
+  for q in '- v0.2.0 upgrade steps (below) corrected: the symlinked steps now link any skill or agent added since you placed the kit, the Codex steps move any lines below the kit block above it (or back up the file) before replacing the block, and V6 also checks one installed skill. The v0.2.0 tag and its release notes keep the original steps.' \
+    'Codex: move any lines below the kit block in `~/.codex/AGENTS.md` above it, then replace only the block), then run README Verify.'; do
+    printf '%s\n' "$s" | grep -qF -- "$q" || { echo "MISSING  CHANGELOG.md (## Unreleased): $q"; fail=1; }
+  done
 }
 
 t27() {
