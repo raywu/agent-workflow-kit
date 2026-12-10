@@ -901,7 +901,7 @@ t27() {
   for s in 'Stopping includes cancelling or closing an agent and sending it a message that makes it wrap up early.' \
     'A workstream conflicts with the new work only if they share files or ownership (`_shared/coordination-contract.md` §4), a branch or worktree, or a runtime resource (`_shared/coordination-contract.md` §5), if the new input changes that workstream'"'"'s own goal or plan, or if the owner asks to stop or pause it; then pause or re-brief only that workstream and say which and why in one line.' \
     'Deliver feedback on a running workstream to its live lane agent with `message-live-subagent` (hosts.md; host limits: `keep-running`, hosts.md), never to a running reviewer, and only to the workstream it is about.' \
-    'never to a running reviewer, and only to the workstream it is about. Owner feedback on a workstream holds its merge until a head that addresses it is reviewed at its verified SHA, or until the owner says to merge as is; with no live lane agent, record the feedback in the plan or coordination doc for the lane'"'"'s next brief.' \
+    'never to a running reviewer, and only to the workstream it is about. Owner feedback on a workstream holds its merge until a fresh reviewer, briefed with that feedback, returns PASS or PASS_WITH_NITS at the verified head SHA, or until the owner, after giving the feedback, says to merge that PR as is; record the feedback in the plan or coordination doc, whether or not a lane agent is live.' \
     'then pause or re-brief only that workstream and say which and why in one line. A review verdict from a reviewer briefed before a change to that workstream'"'"'s goal or plan no longer counts toward a merge, even if it arrives after the change; a fresh reviewer, briefed with the new goal or plan, rules again at the verified head SHA.' \
     'Send running agents no status pings: read their output, branch or the store instead; the silent-lane ping (`_shared/coordination-contract.md` §5) and `/swarm`'"'"'s resume probe of an agent ID, which carries no feedback, are the only exceptions.' \
     "$MSG" \
@@ -910,6 +910,7 @@ t27() {
   done
   hasnt "$W" 'is the one exception.'
   hasnt "$W" 'A review verdict given before a change'
+  n=$(grep -cF -- 'Owner feedback on a workstream holds its merge until' "$W" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    rules/workflow.md: feedback-hold sentence x${n:-0}, expected 1"; fail=1; }
   n=$(grep -cF -- "$MSG" "$W" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    rules/workflow.md: continue sentence x${n:-0}, expected 1"; fail=1; }
   awk '/^- \*\*Defaults\.\*\*/{f=1;next} /^- \*\*Not defaults\.\*\*/{f=0} f' "$W" 2>/dev/null | grep -qxF -- '  - Keeping other work running on owner input (Phase ends, "Keep running"); turned off, that bullet does not apply.' || { echo "MISSING  rules/workflow.md (Defaults): Keep running entry"; fail=1; }
   n=$(grep -c '^| keep-running |' "$H" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    skills/_shared/hosts.md: keep-running row x${n:-0}, expected 1"; fail=1; }
