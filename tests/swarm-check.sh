@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regression checks for the /swarm skill text. Usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25]
+# Regression checks for the /swarm skill text. Usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26]
 set -u
 D="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 S="$D/skills/swarm/SKILL.md"; L="$D/agents/swarm-lane.md"; R="$D/agents/swarm-reviewer.md"
@@ -826,6 +826,35 @@ t25() {
   has "$C" 'owner pauses the session, planning starts on a queued workstream,'
 }
 
+t26() {
+  local CL="$D/CHANGELOG.md" M="$D/README.md" W="$D/rules/workflow.md" sec p q n s
+  local PH='never end the turn with only a report'
+  n=$(grep -cx -- '## v0.2.0' "$CL" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    CHANGELOG.md: '## v0.2.0' x${n:-0}, expected 1"; fail=1; }
+  sec=$(awk '/^## /{f=($0=="## v0.2.0")} f' "$CL" 2>/dev/null)
+  for s in '**Continue between phases.**' 'Only your main session asks; a subagent ends with its report.' 'pushes of its own branch and opening its PR, never a merge, force-push or branch deletion' 'Claude Code, symlinked skills and agents:' 'Nothing to re-copy: the symlinks are live' 'Claude Code, copied skills and agents:' 'Re-copy each folder in `<kit>/skills/` into `~/.claude/skills/` and each file in `<kit>/agents/` into `~/.claude/agents/`.' 'Codex:' 'replace only the kit block' 'Run `wc -c ~/.codex/AGENTS.md`' 'into `~/.agents/skills/`' 'gates too, except two changes: a build yes now also covers' 'Older forks: diff against your merge base.'; do
+    printf '%s\n' "$sec" | grep -qF -- "$s" || { echo "MISSING  CHANGELOG.md (## v0.2.0): $s"; fail=1; }
+  done
+  n=$(printf '%s\n' "$sec" | grep -F -- 'run `git pull`' | grep -cF -- 'upstream'); [ "$n" = 3 ] || { echo "COUNT    CHANGELOG.md (## v0.2.0): git pull / upstream steps x$n, expected 3"; fail=1; }
+  n=$(printf '%s\n' "$sec" | grep -cF -- 'Start a new session and run README Verify, including V6'); [ "$n" = 3 ] || { echo "COUNT    CHANGELOG.md (## v0.2.0): final Verify steps x$n, expected 3"; fail=1; }
+  hasnt_re "$CL" '/Users/|/home/|~/Projects'
+  hasnt_re "$CL" 'AskUserQuestion|SendMessage|ToolSearch|subagent_type|isolation: "worktree"|Agent tool|ArtifactComments|\$ARGUMENTS|claude mcp|codex mcp|spawn_agent|request_user_input|followup_task'
+  has "$M" '- **V6 Phase continuation.**'
+  has "$M" "codex debug prompt-input | grep -cF '$PH'"
+  has "$M" "grep -F '$PH' <kit>/rules/workflow.md"
+  p=$(grep -F -- '- **V6 Phase continuation.**' "$M" 2>/dev/null | grep -oE "grep -F '[^']+' <kit>/rules/workflow.md" | head -1 | sed -E "s/^grep -F '([^']+)'.*/\1/")
+  n=$(grep -cF -- "${p:-<none>}" "$W" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    rules/workflow.md: V6 phrase '${p:-<none>}' x${n:-0}, expected 1"; fail=1; }
+  q=$(grep -F -- '- **V6 Phase continuation.**' "$M" 2>/dev/null | grep -oE 'ask "[^"]+"')
+  case "$q" in ''|*"$PH"*) echo "BADQ     README.md: V6 Claude question missing or contains the phrase"; fail=1;; esac
+  has "$M" '- **Phase ends.** Continuing at a phase end (workflow rules, "Phase ends") is a listed default in "Defaults and invariants".'
+  has "$M" 'a session message replaces it only by naming it.'
+  has "$M" 'It changes no invariant, and no gate except two: a build yes also confirms'
+  has "$M" 'pushes of its own branch and opening its PR (never a merge, force-push or branch deletion), and under AFK'
+  has "$M" 'gives each version'"'"'s upgrade steps and the files it touched'
+  has "$M" 'standing grants), where a build yes counts as that confirmation for its own lane'
+  has "$W" "- **Continue.** Phases: ideation, planning, build, review, merge request, then the next queued workstream. When one ends and a next phase exists, $PH"
+  has "$W" '  - Continuing at a phase end (Phase ends)'
+}
+
 reg() {
   local self="${BASH_SOURCE[0]}" a n
   a=$(grep -E '^  all\)' "$self" | grep -oE 't[0-9]+')
@@ -842,9 +871,9 @@ reg() {
 }
 
 case "${1:-all}" in
-  t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25) "$1" ;;
-  all) reg; t1; t2; t3; t4; t5; t6; t7; t9; t10; t11; t12; t13; t14; t15; t16; t17; t18; t19; t20; t21; t22; t23; t24; t25 ;;
-  *) echo "usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25]"; exit 2 ;;
+  t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26) "$1" ;;
+  all) reg; t1; t2; t3; t4; t5; t6; t7; t9; t10; t11; t12; t13; t14; t15; t16; t17; t18; t19; t20; t21; t22; t23; t24; t25; t26 ;;
+  *) echo "usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26]"; exit 2 ;;
 esac
 [ "$fail" -eq 0 ] && echo "OK ${1:-all}"
 exit "$fail"
