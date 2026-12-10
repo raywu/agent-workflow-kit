@@ -23,7 +23,7 @@ At a glance:
 | `worker` | a separate session works one lane for an integrator |
 | `roadmap` | you want to order your open workstreams |
 | `check-in` | you ask where every workstream stands |
-| `afk` | you step away and let routine actions continue |
+| `afk` | you step away and let routine work continue, including merging a PR into main once CI is green and an independent reviewer passed it |
 | `ideate` | you want to research and validate a product idea before building |
 | `plan-reviewer` | (agent) a plan needs its independent engineering review |
 | `swarm-lane` | (agent) one lane of a `/swarm` run does its work |
@@ -31,6 +31,8 @@ At a glance:
 | `release-reviewer` | (agent) a release PR, or a lane PR no later release review covers, needs review at higher effort before it merges into main |
 | `swarm-scheduler` | (agent) a multi-lane plan wants speed advice |
 | `ideate-reviewer` | (agent) an ideation plan's claims need checking against their evidence |
+
+Rows marked (agent) are dispatched by the skills or your main session, not run by hand.
 
 ## Quick start
 1. Clone this repo.
