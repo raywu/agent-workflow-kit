@@ -891,6 +891,8 @@ t27() {
   printf '%s\n' "$c" | grep -qE -- '(^| )Verified on' && { echo "PRESENT  skills/_shared/hosts.md (keep-running, Codex): a verified claim"; fail=1; }
   has "$CL" '- Codex: a spawned agent keeps running after the main turn ends (tested live on codex-cli 0.174.0), but its result does not reach the next turn on its own, so the agent records each running agent before it ends a turn and reads them on the next (`skills/_shared/hosts.md`, `keep-running` row).'
   hasnt "$CL" 'Codex: whether a spawned agent keeps running after the main turn ends is not yet verified'
+  has "$M" 'On Codex, a spawned agent keeps running after a turn ends (tested live on codex-cli 0.174.0), but its result does not reach the next turn on its own (`skills/_shared/hosts.md`, `keep-running` row).'
+  hasnt "$M" 'whether spawned agents keep running after a turn ends is not yet verified'
   c=$(printf '%s\n' "$row" | awk -F'|' '{print $5}')
   printf '%s\n' "$c" | grep -qF -- 'say which lane is paused' || { echo "MISSING  skills/_shared/hosts.md (keep-running, Fallback): say which lane is paused"; fail=1; }
   has "$H" 'Feature flags re-checked on codex-cli 0.174.0 (2026-12-10): unchanged; tool schemas not re-checked there.'
