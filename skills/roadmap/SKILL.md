@@ -96,7 +96,7 @@ These are the only writes this skill makes.
 
 ## Output
 Order table; changes applied versus proposed; open owner decisions; the next action. Short. State that an
-approved order is not approval to start any item. Mark any change made after the owner's approval, or after
+approved order is not approval to start any item, except that under AFK, after a workstream's last merge, the next queued workstream's planning starts per the workflow rules' Phase ends; outside AFK the agent asks. Mark any change made after the owner's approval, or after
 any independent review the owner ran, as not re-reviewed.
 
 ## Not this skill
