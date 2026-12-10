@@ -318,6 +318,7 @@ wait — escalate or collapse lanes immediately.
 The operator grants it once at bootstrap and ordinary code merges then flow without
 re-asking — re-asking per batch would reintroduce exactly the cycle latency `/swarm`
 exists to remove, since rolling waves make merges continuous rather than batched.
+Each merge passes `--match-head-commit <sha>` to `gh pr merge`, with `<sha>` the verified head SHA the reviewer ruled on, so a head that moved after review fails to merge instead of landing unreviewed.
 
 It does **not** extend to: a merge whose verdict carries `ci.conclusion` `no_ci`, a `gh pr update-branch` commit, schema migrations, deploys, anything destructive or
 irreversible, force-pushes, or changes touching production credentials. Those need

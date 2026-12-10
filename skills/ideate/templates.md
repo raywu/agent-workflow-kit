@@ -54,7 +54,7 @@ Updated: <YYYY-MM-DD> | Focus: <stage(s)> | Next: <one line>
 | Question | Kind | Why it matters | Who answers, next action | Blocks |
 
 ## Validation milestones
-<added when stage 8 first produces one: one validation milestone block per milestone (template below), each with acceptance criteria and a go/no-go>
+<added when stage 8 first produces one: one validation milestone block per milestone (template below), each with its go/no-go thresholds and decision>
 
 ## Competitive research
 <offering table from research.md, plus the shortlist to test firsthand>
@@ -109,7 +109,7 @@ Status meanings and the lists kept outside the register: SKILL.md, "Decisions". 
 - Deliverables:
 - Dependencies:
 - Estimated effort and cost: <figures with assumptions>
-- Acceptance criteria: <thresholds marked "proposed" until measured; behavioural evidence preferred>
+- Go/no-go thresholds: <marked "proposed" until measured; behavioural evidence preferred; never build acceptance>
 - Go/no-go decision: <who decides; what go and no-go each trigger>
 - Conditions for revisiting earlier decisions:
 - Next smallest experiment if no-go:
