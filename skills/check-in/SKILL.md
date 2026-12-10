@@ -174,7 +174,7 @@ gh-contradiction correction.
 |---|---|---|
 | added | plan file written for a new workstream, draft-plan "Queued"/"Plan ready" stop, or owner says queue/do X | create (Key search first) planned / Todo |
 | start `<branch>` | lane worktree created or lane spawned | building / In Progress |
-| stop | turn ends on CI wait, handoff/memory written, owner pauses the session, and `next:` differs from the last stop comment (else write nothing); also `save_status_update` if the issue has a project | unchanged; `next:` names the continuation point |
+| stop | turn ends on CI wait, handoff/memory written, owner pauses the session, planning starts on a queued workstream, and `next:` differs from the last stop comment (else write nothing); also `save_status_update` if the issue has a project | unchanged; `next:` names the continuation point |
 | decision-open | a question the integrator cannot auto-pick, a FAIL needing a call, a blocked owner action | + `owner-decision`, assign owner |
 | decision-closed `<open-ref>` | owner answer in the integrator session, quoted verbatim, keyed by the answered decision-open's ref | − `owner-decision` when every decision-open ref has a matching decision-closed |
 | pr-open / review | `gh pr view` OPEN (verified) / reviewer verdict at a verified sha | building; verdict comment only |

@@ -306,7 +306,7 @@ a review verdict as a milestone receipt.
    briefings. Then either re-spawn (fresh context) or `message-live-subagent` live lanes (kept
    context). Prefer re-spawn when the next task is unrelated; prefer `message-live-subagent` for a
    continuation or fix.
-7. **Escalate only real forks.**
+7. **Escalate only real forks.** At a gate, a blocker or a workstream's last merge, ask per the workflow rules' "Phase ends".
 
 **Deadlock detection:** after every transition compute `ready` / `blocked` /
 `unresolved`. If `ready` is empty and unresolved work remains, that is a deadlock, not a

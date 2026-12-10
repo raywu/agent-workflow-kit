@@ -15,9 +15,11 @@ Stop = where this run ends. Gate = an action needing explicit consent. Round = o
 | Mode | Runs | Stop |
 |---|---|---|
 | prompt | 1, 3, 4 (skip 2 unless the prompt depends on an unverified fact) | "Prompt delivered." |
-| plan (default) | 1-9 | "Plan ready / not ready; next action: ..." |
+| plan (default) | 1-9 | "Plan ready / not ready; next action: ...", then, per the workflow rules' Phase ends, one go-to-build question, or if Not ready the unblocking question |
 | queue | 1-9, then a not-started pointer with its trigger in the project's existing tracker (none: in the plan file, report its path) | "Queued, not started." |
-| execute | 1-9; only if Ready, carry out what existing authorization covers; if Not ready, stop at the readiness report | first gate reached |
+| execute | 1-9; only if Ready, carry out what existing authorization covers; if Not ready, stop at the readiness report | first gate reached: ask at it, per the workflow rules' Phase ends |
+
+Queue mode stays report-only at "Queued, not started." until the owner says go; prompt mode is unchanged.
 
 The repo has a workstream store (check-in): at the plan/queue stop, an integrator session fires the check-in
 "added" event; a subagent lists it under `pending-workstream-writes` instead.
@@ -45,7 +47,7 @@ Scale to risk. Riskiest assumption first, read-only. Primary sources, then curre
 
 ## 3 Interview
 One batch after section 2 (`ask-owner`, up to the host's cap in `../_shared/hosts.md`); a second only if an answer opens a new material unknown. Recommended option first; each option says what changes. Search instructions and memory first; cite settled answers, never re-ask them. Keep doing unblocked work while waiting.
-AFK: recommended option for routine reversible choices, recorded in the decision log. Never: silence as consent, waived gates, invented device QA, scope growth, auto-started queued work.
+AFK: recommended option for routine reversible choices, recorded in the decision log. Never: silence as consent, waived gates, invented device QA, scope growth, a queued workstream's build started without a go (its planning may start).
 
 ## 3b Mock round (UI or interaction plans only; otherwise write "Mock round skipped: <reason>")
 The mock round is a default that the owner's global or the repo's own instructions may turn off, and the owner may also skip it for one plan by their own answer, never an AFK auto-decision; either way the plan writes "Mock round skipped: <reason>" (for an owner skip, "Mock round skipped: owner, <reason>").

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regression checks for the /swarm skill text. Usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24]
+# Regression checks for the /swarm skill text. Usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25]
 set -u
 D="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 S="$D/skills/swarm/SKILL.md"; L="$D/agents/swarm-lane.md"; R="$D/agents/swarm-reviewer.md"
@@ -500,7 +500,7 @@ t20() {
   has "$W" 'Briefs, memory and edits on a lane branch never replace a default.'
   has "$W" 'A repo'"'"'s instructions count as they stand on its default branch (read with `git show origin/<default>:<file>` after `git fetch`).'
   n=$(awk '/^- \*\*Defaults\.\*\*/{f=1;next} /^- \*\*Not defaults\.\*\*/{f=0} f&&/^  - /' "$W" | wc -l | tr -d ' ')
-  [ "$n" = 8 ] || { echo "COUNT    rules/workflow.md: $n items between Defaults and Not defaults, expected 8"; fail=1; }
+  [ "$n" = 9 ] || { echo "COUNT    rules/workflow.md: $n items between Defaults and Not defaults, expected 9"; fail=1; }
   has "$W" 'These numbers, each replaced only by a finite positive value:'
   has "$W" '- **Not defaults.** These keep their current force: the concurrent-lane cap and its per-cycle operator opt-in, and the projected-cost statement'
   has "$W" '- **Invariants.** No repo or session instruction loosens these, even by naming them; only the owner'"'"'s global instructions change one, and only to tighten it.'
@@ -533,6 +533,7 @@ EOF
   - The UI mock round (draft-plan skill, 3b).
   - The regroup rubric (AFK mode, "a stated rubric").
   - "How updates and questions read", except its 12-character header cap (a host limit).
+  - Continuing at a phase end (Phase ends); turned off, phase ends only report and open no gate.
   - These numbers, each replaced only by a finite positive value: the CI poll interval ("at most once a minute") and the CI pending timeout ("30 minutes") (swarm skill, Integration loop step 2); the review bounce cap ("two attempts", swarm skill); the queue row budget ("Row budget: 200 bytes", swarm skill); the silent-lane ping ("about 30 minutes", `_shared/coordination-contract.md` §5); plan review rounds ("up to 3 per approach", draft-plan skill, 8); check-in's fetch limit, closed-issue window and archive threshold ("limit 250", "14 days", "more than 200", check-in skill, Step 2).
 EOF
   has "$W" 'except its 12-character header cap (a host limit).'
@@ -800,6 +801,31 @@ t24() {
   for x in '## Dependencies' '## Place the kit' '## Verify'; do grep -qx -- "$x" "$M" || { echo "MISSING  README.md: heading $x"; fail=1; }; done
 }
 
+t25() {
+  local W="$D/rules/workflow.md" P="$D/skills/draft-plan/SKILL.md" I="$D/skills/ideate/SKILL.md" C="$D/skills/check-in/SKILL.md" R="$D/skills/roadmap/SKILL.md" a b c s X
+  a=$(grep -n '^\*\*How updates and questions read' "$W" | cut -d: -f1); b=$(grep -nx '## Phase ends' "$W" | cut -d: -f1); c=$(grep -nx '## Consent' "$W" | cut -d: -f1)
+  { [ -n "$a" ] && [ -n "$b" ] && [ -n "$c" ] && [ "$a" -lt "$b" ] && [ "$b" -lt "$c" ]; } || { echo "ORDER    rules/workflow.md: ## Phase ends must sit after How updates and questions read and before ## Consent"; fail=1; }
+  X=$(mktemp); awk '/^## Phase ends$/{f=1;next} /^## /{f=0} f' "$W" > "$X"
+  for s in 'never end the turn with only a report (draft-plan queue mode stays report-only).' 'recommended option = continue' 'where the host'"'"'s `ask-owner` ends the turn (hosts.md), on the owner'"'"'s next message that answers it, resuming from the recorded question' 'One question per gate; never batch gates so one hides another.' 'Record a no or another pick, and do not re-ask it this session.' '- **Gates.** Ideation to planning (the founder'"'"'s go on a milestone), planning to build, review to merge (outside a standing merge grant) and starting queued work each need a go; build to review does not.' 'a build yes is the explicit go a plan never gives, for that plan only, and confirms that lane'"'"'s commits in its worktree, ordinary pushes of its own lane branch and opening its PR, never a merge, a force-push or a branch deletion;' 'a merge yes covers that PR at its verified head SHA, and a no-CI merge stays operator-gated.' 'ask in that turn for the input that unblocks the next phase' 'offer only the next `planned` workstream' 'skip `paused`, `owner-decision`, work assigned to someone else, and `<repo>#afk`' 'With no Ready plan, a yes starts its planning' 'With a Ready plan, the question is that plan'"'"'s build go (Gates).' '`start <branch>` fires only when a build lane is created after a build go' 'Only the integrator asks' '- **Under AFK.** Phases that need no go continue, and after a workstream'"'"'s last merge the next queued workstream'"'"'s planning starts without a question (Next queued);' 'its build and every other gate still need a go. A question whose yes opens a gate' 'is never auto-picked under "Decisions while I'"'"'m away": it proceeds only on an exact `pre-approved:` match (afk skill, step 4)' 'ask it through `ask-owner` only once no unblocked work remains, so a blocking `ask-owner` never stalls unblocked work.'; do grep -qF -- "$s" "$X" || { echo "MISSING  rules/workflow.md (## Phase ends): $s"; fail=1; }; done
+  if grep -qF '<!--' "$X"; then echo "PRESENT  rules/workflow.md (## Phase ends): <!--"; fail=1; fi
+  awk '/^## Output$/{f=1;next} /^## /{f=0} f' "$R" > "$X"
+  for s in 'approved order is not approval to start any item, except that under AFK, after a workstream'"'"'s last merge, the next queued workstream'"'"'s planning starts per the workflow rules'"'"' Phase ends;' 'Phase ends; outside AFK the agent asks.'; do grep -qF -- "$s" "$X" || { echo "MISSING  skills/roadmap/SKILL.md (## Output): $s"; fail=1; }; done
+  rm -f "$X"
+  hasnt "$W" 'start planning <Key>'
+  hasnt "$W" '<!--'
+  hasnt "$R" '<!--'
+  has "$P" 'first gate reached: ask at it, per the workflow rules'"'"' Phase ends |'
+  has "$P" 'then, per the workflow rules'"'"' Phase ends, one go-to-build question, or if Not ready the unblocking question |'
+  has "$P" '| queue | 1-9, then a not-started pointer with its trigger in the project'"'"'s existing tracker (none: in the plan file, report its path) | "Queued, not started." |'
+  has "$P" '| prompt | 1, 3, 4 (skip 2 unless the prompt depends on an unverified fact) | "Prompt delivered." |'
+  has "$P" 'Queue mode stays report-only at "Queued, not started." until the owner says go; prompt mode is unchanged.'
+  has "$P" 'scope growth, a queued workstream'"'"'s build started without a go (its planning may start).'
+  hasnt "$P" 'auto-started queued work'
+  has "$I" 'pending founder actions; ask it per the workflow rules'"'"' Phase ends.'
+  has "$S" '7. **Escalate only real forks.** At a gate, a blocker or a workstream'"'"'s last merge, ask per the workflow rules'"'"' "Phase ends".'
+  has "$C" 'owner pauses the session, planning starts on a queued workstream,'
+}
+
 reg() {
   local self="${BASH_SOURCE[0]}" a n
   a=$(grep -E '^  all\)' "$self" | grep -oE 't[0-9]+')
@@ -816,9 +842,9 @@ reg() {
 }
 
 case "${1:-all}" in
-  t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24) "$1" ;;
-  all) reg; t1; t2; t3; t4; t5; t6; t7; t9; t10; t11; t12; t13; t14; t15; t16; t17; t18; t19; t20; t21; t22; t23; t24 ;;
-  *) echo "usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24]"; exit 2 ;;
+  t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25) "$1" ;;
+  all) reg; t1; t2; t3; t4; t5; t6; t7; t9; t10; t11; t12; t13; t14; t15; t16; t17; t18; t19; t20; t21; t22; t23; t24; t25 ;;
+  *) echo "usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25]"; exit 2 ;;
 esac
 [ "$fail" -eq 0 ] && echo "OK ${1:-all}"
 exit "$fail"
