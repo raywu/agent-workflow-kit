@@ -17,6 +17,7 @@
 - Use the offering table in research.md. Competitors can be partners or resale channels, not only threats; state what would differentiate the founder's product.
 - Look for behaviour as evidence of demand (reviews over time, active communities, paid tiers that persist), and label what you find.
 - End with a shortlist of at most three offerings the founder can test firsthand, chosen for access, cost and the founder's geography.
+- Before recommending a build, check the founder's current tool (if any) and at least two alternative offerings against the goal, each with its evidence status; if you cannot find two alternatives, say so and ask the founder for any they know.
 - If an existing offering already meets the goal, say so first and recommend adopting it; the plan can end there.
 
 ## Discover reusable assets
@@ -58,7 +59,7 @@
 - A few diagnostic measures and guardrails (what must not get worse), not a full metric catalogue.
 - Baseline and target: each is Agreed (the founder's words), Proposed (labelled, with its reasoning) or not yet established. Never invent a baseline or a target; a missing number goes to Open questions with how it will be established.
 - Material instrumentation gaps (what cannot be measured today) and privacy limits on what may be collected.
-- Stay at the product level: suggested tracking names are labelled proposed; event schemas, pipelines, queries and dashboards are the build plan's, unless one decides feasibility.
+- Stay at the product level: suggested tracking names are labelled proposed; event schemas, pipelines, queries and dashboards are the build plan's; one that decides feasibility goes to Open questions as a technical unknown.
 - Example (invented): a referral feature's journey is invite sent, invite accepted, first purchase by the invitee; resending an invite is a retry, not a stage; invites, accounts and purchases are different units.
 
 ## Economics and distribution
@@ -93,5 +94,5 @@ A quick read of the whole file, not new research and not a build authorization. 
 - Impact claims carry evidence statuses; projections are labelled as projections.
 - Open questions separate founder decisions from technical unknowns and launch dependencies; each material one names its next action and what it blocks. A technical unknown goes to the build plan as Open, with its evidence status, never as verified.
 - Founder decisions (Agreed, quoted), your proposals (Proposed) and verified current behaviour (with evidence status) can be told apart.
-- Independent check: its status and what it covered (Log); material added after it is named as not covered, and the handoff says so.
-A missing number is not by itself a blocker. An undefined primary outcome or a contradictory product rule is resolved with the founder or explicitly bounded (an Open question saying what it blocks) before any handoff or calling the ideation ready. A small ideation passes with a line per section.
+- Independent check: its status and what it covered (Log); material added after it, including fixes made in this pass, is named as not covered, and the handoff says so.
+A missing number is not by itself a blocker. An undefined primary outcome or a contradictory product rule is resolved with the founder or explicitly bounded (an Open question saying what it blocks) before any handoff or calling the ideation ready. A bounded one that blocks the milestone being handed off stops that handoff until the founder resolves it. A small ideation passes with a line per section.
