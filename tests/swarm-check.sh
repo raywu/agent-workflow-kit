@@ -864,7 +864,7 @@ t25() {
 }
 
 t26() {
-  local CL="$D/CHANGELOG.md" M="$D/README.md" W="$D/rules/workflow.md" sec p q n s
+  local CL="$D/CHANGELOG.md" M="$D/README.md" W="$D/rules/workflow.md" sec p q n s a b f
   local PH='never end the turn with only a report'
   n=$(grep -cx -- '## v0.2.0' "$CL" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    CHANGELOG.md: '## v0.2.0' x${n:-0}, expected 1"; fail=1; }
   sec=$(awk '/^## /{f=($0=="## v0.2.0")} f' "$CL" 2>/dev/null)
@@ -908,11 +908,53 @@ t26() {
   has "$M" 'where a build yes counts as that confirmation for its own lane'"'"'s commits in its worktree and ordinary pushes,'
   has "$M" 'Your go at a `/swarm` Bootstrap also counts as that confirmation for that workstream'"'"'s lane commits in their worktrees, ordinary pushes of their own lane branches and the coordination-doc commits.'
   has "$M" 'The Bootstrap also asks, as its own question, for `/swarm`'"'"'s standing merge grant (ordinary reviewed merges with green CI, never a no-CI merge); neither go by itself covers a merge, a force-push or a branch deletion.'
-  s=$(awk '/^## /{f=($0=="## Unreleased")} f' "$CL" 2>/dev/null)
+  s=$(awk '/^## /{f=($0=="## v0.3.0")} f' "$CL" 2>/dev/null)
   for q in '- v0.2.0 upgrade steps (below) corrected: the symlinked steps now link any skill or agent added since you placed the kit, the Codex steps move any lines below the kit block above it (or back up the file) before replacing the block, and V6 also checks one installed skill. The v0.2.0 tag and its release notes keep the original steps.' \
     'Codex: move any lines below the kit block in `~/.codex/AGENTS.md` above it, then replace only the block), then run README Verify.'; do
-    printf '%s\n' "$s" | grep -qF -- "$q" || { echo "MISSING  CHANGELOG.md (## Unreleased): $q"; fail=1; }
+    printf '%s\n' "$s" | grep -qF -- "$q" || { echo "MISSING  CHANGELOG.md (## v0.3.0): $q"; fail=1; }
   done
+  n=$(grep -cx -- '## v0.3.0' "$CL" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    CHANGELOG.md: '## v0.3.0' x${n:-0}, expected 1"; fail=1; }
+  a=$(grep -nx -- '## v0.3.0' "$CL" 2>/dev/null | head -1 | cut -d: -f1); b=$(grep -nx -- '## v0.2.0' "$CL" 2>/dev/null | head -1 | cut -d: -f1)
+  { [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]; } || { echo "ORDER    CHANGELOG.md: ## v0.3.0 must precede ## v0.2.0"; fail=1; }
+  hasnt "$CL" 'Since `ed46ae1`'
+  for q in '- **Two merge holds.** Owner feedback on a workstream holds its merge until a fresh reviewer, briefed with that feedback, returns PASS or PASS_WITH_NITS at the verified head SHA, or until you, after giving the feedback, say to merge that PR as is.' \
+    'A review verdict from a reviewer briefed before a change to that workstream'"'"'s goal or plan no longer counts toward a merge, even if it arrives after the change; a fresh reviewer, briefed with the new goal or plan, rules again at the verified head SHA.' \
+    '- The keep-running rule changes no invariant, consent rule, concurrent-lane cap or AFK grant; its two holds add to the merge gates and loosen none. Your stop or pause always wins, and no work starts without the go it already needs.' \
+    '- Feedback on a running workstream goes to its live lane agent (never to a running reviewer), and only to that one.' \
+    '- **Check-in always asks.** Every check-in ends by asking you, through `ask-owner`, one question per open item with the recommended option first' \
+    'Open items now include every blocker (a failed or pending merge gate, a review that failed past its bounce cap, a parked gate question such as a build or merge go, a missing tool or access)' \
+    'A question asked outside `ask-owner` (its Fallback form counts) does not count.' \
+    'Under AFK, a parked gate question is listed and asked only when the workflow rules'"'"' "Under AFK" allows.' \
+    '- **Merges pin the reviewed commit.** A merge on your yes, under the AFK merge grant into main or under `/swarm`'"'"'s standing merge grant passes `--match-head-commit <sha>` to `gh pr merge`, with the head SHA the reviewer ruled on, so a branch that moved after review fails to merge instead of landing unreviewed.' \
+    'A phase-end question recommends continuing unless the evidence supports another option, and then recommends that one.' \
+    'also skips an item whose recorded trigger has not fired or whose blocker is still open.' \
+    'A build yes confirms what the "Phase ends" Gates bullet lists for it, and nothing more.' \
+    'Under AFK, a pre-approval applies only if no re-plan since you gave it changed that action.' \
+    'at least two alternative offerings against the goal, each with its evidence status' \
+    'and blocks the milestone being handed off, stops that handoff until you resolve it.' \
+    '"Go/no-go thresholds", never build acceptance.' \
+    'only to the work that experiment needs; anything wider is a non-goal.' \
+    'counts as Proposed unless a current decision-register row quotes you with a date.' \
+    'Success-measure baselines and targets are context, never build acceptance;' \
+    '- README: the `afk` row now says routine work continues "including merging a PR into main once CI is green and an independent reviewer passed it";' \
+    'and that the Bootstrap asks for `/swarm`'"'"'s standing merge grant as its own question (never a no-CI merge).' \
+    '- README carries the same corrections (Customize "Claude Code" and "Codex", Verify V6)' \
+    'README and the v0.2.0 notes now say "in its worktree" and "ordinary pushes" as the workflow rules do, and the v0.2.0 notes say only your "integrator (main) session" asks.' \
+    '- On a host without background agents (the `keep-running` row'"'"'s Fallback), the agent pushes the current lane'"'"'s work in progress to its branch before taking up new input, and says which lane is paused.' \
+    'No skill or agent was added or removed, and no agent file changed, so a symlinked install has nothing new to link.' \
+    'The rules and the `_shared`, `afk`, `check-in`, `draft-plan`, `ideate` and `swarm` skill folders changed:' \
+    'The kit block is 24809 bytes at v0.3.0, 2468 more than at v0.2.0,' \
+    'To confirm v0.3.0: `grep -cF '"'"'stop no other running work'"'"' <kit>/rules/workflow.md` prints 1' \
+    '`grep -c '"'"'Every check-in run'"'"' ~/.claude/skills/check-in/SKILL.md` (Codex: `~/.agents/skills/check-in/SKILL.md`) prints 1. Before v0.3.0, each prints 0.'; do
+    printf '%s\n' "$s" | grep -qF -- "$q" || { echo "MISSING  CHANGELOG.md (## v0.3.0): $q"; fail=1; }
+  done
+  f=$(printf '%s\n' "$s" | grep -F -- 'Since `a00a60b` (v0.2.0):')
+  for q in rules/workflow.md skills/_shared/hosts.md skills/afk/SKILL.md skills/check-in/SKILL.md skills/draft-plan/SKILL.md skills/ideate/stages.md skills/ideate/templates.md skills/swarm/SKILL.md tests/swarm-check.sh README.md CHANGELOG.md; do
+    printf '%s\n' "$f" | grep -qF -- "\`$q\`" || { echo "MISSING  CHANGELOG.md (## v0.3.0, Files touched): $q"; fail=1; }
+  done
+  n=$(printf '%s\n' "$f" | grep -o '`[^`]*`' | grep -c .); [ "$n" = 12 ] || { echo "COUNT    CHANGELOG.md (## v0.3.0, Files touched): backticked names x$n, expected 12"; fail=1; }
+  n=$(grep -cF -- 'stop no other running work' "$W" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    rules/workflow.md: v0.3.0 check phrase x${n:-0}, expected 1"; fail=1; }
+  n=$(grep -c -- 'Every check-in run' "$D/skills/check-in/SKILL.md" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    skills/check-in/SKILL.md: v0.3.0 check phrase x${n:-0}, expected 1"; fail=1; }
 }
 
 t27() {
@@ -951,12 +993,15 @@ t27() {
   printf '%s\n' "$c" | grep -qF -- 'say which lane is paused' || { echo "MISSING  skills/_shared/hosts.md (keep-running, Fallback): say which lane is paused"; fail=1; }
   has "$H" 'Feature flags re-checked on codex-cli 0.174.0 (2026-12-10): unchanged; tool schemas not re-checked there.'
   has "$M" '- **Keep running.** Keeping other work running when you give feedback or start a new task (workflow rules, Phase ends, "Keep running") is a listed default in "Defaults and invariants".'
-  has "$M" 'It changes no invariant, gate, consent rule or lane cap, and starts no work without the go it already needs.'
+  has "$M" 'It changes no invariant, consent rule, concurrent-lane cap or AFK grant, and starts no work without the go it already needs.'
+  has "$M" 'Its two merge holds add to the merge gates and loosen none: your feedback on a workstream holds its merge until a fresh reviewer, briefed with that feedback, passes it at the verified head SHA, or until you, after giving the feedback, say to merge that PR as is;'
+  has "$M" 'and a verdict from a reviewer briefed before a change to that workstream'"'"'s goal or plan no longer counts toward a merge.'
+  hasnt "$M" 'It changes no invariant, gate, consent rule or lane cap'
   has "$M" 'Only a workstream that conflicts with the new work pauses or is re-briefed, and your stop or pause always wins.'
-  n=$(grep -cx -- '## Unreleased' "$CL" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    CHANGELOG.md: '## Unreleased' x${n:-0}, expected 1"; fail=1; }
-  a=$(grep -nx -- '## Unreleased' "$CL" 2>/dev/null | cut -d: -f1); b=$(grep -nx -- '## v0.2.0' "$CL" 2>/dev/null | cut -d: -f1)
-  { [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]; } || { echo "ORDER    CHANGELOG.md: ## Unreleased must precede ## v0.2.0"; fail=1; }
-  awk '/^## /{f=($0=="## Unreleased")} f' "$CL" 2>/dev/null | grep -qF -- '- **Keep other work running on your input.**' || { echo "MISSING  CHANGELOG.md (## Unreleased): Keep other work running entry"; fail=1; }
+  n=$(grep -cx -- '## v0.3.0' "$CL" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    CHANGELOG.md: '## v0.3.0' x${n:-0}, expected 1"; fail=1; }
+  a=$(grep -nx -- '## v0.3.0' "$CL" 2>/dev/null | cut -d: -f1); b=$(grep -nx -- '## v0.2.0' "$CL" 2>/dev/null | cut -d: -f1)
+  { [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]; } || { echo "ORDER    CHANGELOG.md: ## v0.3.0 must precede ## v0.2.0"; fail=1; }
+  awk '/^## /{f=($0=="## v0.3.0")} f' "$CL" 2>/dev/null | grep -qF -- '- **Keep other work running on your input.**' || { echo "MISSING  CHANGELOG.md (## v0.3.0): Keep other work running entry"; fail=1; }
 }
 
 reg() {
