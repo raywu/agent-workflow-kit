@@ -9,7 +9,7 @@ Each version lists what changed for you, the files it touched (a fork that edite
 - Feedback on a running workstream goes to its live lane agent (never to a running reviewer), and only to that one. The agent sends running agents no status pings (the silent-lane check stays), and any message to one that does not pause, stop or re-brief it says to continue and not wrap up early.
 - Unchanged: invariants, gates, consent, the concurrent-lane cap and the AFK grants. Your stop or pause always wins, and no work starts without the go it already needs.
 - It is a listed default in the workflow rules' "Defaults and invariants": turn it off in your own instructions (README, Customize).
-- Codex: whether a spawned agent keeps running after the main turn ends is not yet verified; until it is, the agent records each running agent before it ends a turn and checks them on the next (`skills/_shared/hosts.md`, `keep-running` row).
+- Codex: a spawned agent keeps running after the main turn ends (tested live on codex-cli 0.174.0), but its result does not reach the next turn on its own, so the agent records each running agent before it ends a turn and reads them on the next (`skills/_shared/hosts.md`, `keep-running` row).
 
 ### Files touched
 Since `ed46ae1`: `rules/workflow.md`, `skills/_shared/hosts.md`, `tests/swarm-check.sh`, `README.md`, `CHANGELOG.md`.
