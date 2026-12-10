@@ -873,11 +873,13 @@ t27() {
   for s in 'Stopping includes cancelling or closing an agent and sending it a message that makes it wrap up early.' \
     'A workstream conflicts with the new work only if they share files or ownership (`_shared/coordination-contract.md` §4), a branch or worktree, or a runtime resource (`_shared/coordination-contract.md` §5), if the new input changes that workstream'"'"'s own goal or plan, or if the owner asks to stop or pause it; then pause or re-brief only that workstream and say which and why in one line.' \
     'Deliver feedback on a running workstream to its live lane agent with `message-live-subagent` (hosts.md; host limits: `keep-running`, hosts.md), never to a running reviewer, and only to the workstream it is about.' \
-    'Send running agents no status pings: read their output, branch or the store instead; the silent-lane ping (`_shared/coordination-contract.md` §5) is the one exception.' \
+    'then pause or re-brief only that workstream and say which and why in one line. A review verdict given before a change to that workstream'"'"'s goal or plan no longer counts toward a merge; a fresh reviewer, briefed with the new goal or plan, rules again at the verified head SHA.' \
+    'Send running agents no status pings: read their output, branch or the store instead; the silent-lane ping (`_shared/coordination-contract.md` §5) and `/swarm`'"'"'s resume probe of an agent ID, which carries no feedback, are the only exceptions.' \
     "$MSG" \
     'This starts nothing without the go it already needs and raises no cap; the owner'"'"'s stop or pause always wins.'; do
     printf '%s\n' "$B" | grep -qF -- "$s" || { echo "MISSING  rules/workflow.md (Keep running): $s"; fail=1; }
   done
+  hasnt "$W" 'is the one exception.'
   n=$(grep -cF -- "$MSG" "$W" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    rules/workflow.md: continue sentence x${n:-0}, expected 1"; fail=1; }
   awk '/^- \*\*Defaults\.\*\*/{f=1;next} /^- \*\*Not defaults\.\*\*/{f=0} f' "$W" 2>/dev/null | grep -qxF -- '  - Keeping other work running on owner input (Phase ends, "Keep running"); turned off, that bullet does not apply.' || { echo "MISSING  rules/workflow.md (Defaults): Keep running entry"; fail=1; }
   n=$(grep -c '^| keep-running |' "$H" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    skills/_shared/hosts.md: keep-running row x${n:-0}, expected 1"; fail=1; }
