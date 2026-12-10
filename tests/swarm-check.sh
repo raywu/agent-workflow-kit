@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regression checks for the /swarm skill text. Usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26]
+# Regression checks for the /swarm skill text. Usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26|t27]
 set -u
 D="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 S="$D/skills/swarm/SKILL.md"; L="$D/agents/swarm-lane.md"; R="$D/agents/swarm-reviewer.md"
@@ -500,7 +500,7 @@ t20() {
   has "$W" 'Briefs, memory and edits on a lane branch never replace a default.'
   has "$W" 'A repo'"'"'s instructions count as they stand on its default branch (read with `git show origin/<default>:<file>` after `git fetch`).'
   n=$(awk '/^- \*\*Defaults\.\*\*/{f=1;next} /^- \*\*Not defaults\.\*\*/{f=0} f&&/^  - /' "$W" | wc -l | tr -d ' ')
-  [ "$n" = 9 ] || { echo "COUNT    rules/workflow.md: $n items between Defaults and Not defaults, expected 9"; fail=1; }
+  [ "$n" = 10 ] || { echo "COUNT    rules/workflow.md: $n items between Defaults and Not defaults, expected 10"; fail=1; }
   has "$W" 'These numbers, each replaced only by a finite positive value:'
   has "$W" '- **Not defaults.** These keep their current force: the concurrent-lane cap and its per-cycle operator opt-in, and the projected-cost statement'
   has "$W" '- **Invariants.** No repo or session instruction loosens these, even by naming them; only the owner'"'"'s global instructions change one, and only to tighten it.'
@@ -534,6 +534,7 @@ EOF
   - The regroup rubric (AFK mode, "a stated rubric").
   - "How updates and questions read", except its 12-character header cap (a host limit).
   - Continuing at a phase end (Phase ends); turned off, phase ends only report and open no gate.
+  - Keeping other work running on owner input (Phase ends, "Keep running"); turned off, that bullet does not apply.
   - These numbers, each replaced only by a finite positive value: the CI poll interval ("at most once a minute") and the CI pending timeout ("30 minutes") (swarm skill, Integration loop step 2); the review bounce cap ("two attempts", swarm skill); the queue row budget ("Row budget: 200 bytes", swarm skill); the silent-lane ping ("about 30 minutes", `_shared/coordination-contract.md` §5); plan review rounds ("up to 3 per approach", draft-plan skill, 8); check-in's fetch limit, closed-issue window and archive threshold ("limit 250", "14 days", "more than 200", check-in skill, Step 2).
 EOF
   has "$W" 'except its 12-character header cap (a host limit).'
@@ -863,6 +864,41 @@ t26() {
   has "$W" '  - Continuing at a phase end (Phase ends)'
 }
 
+t27() {
+  local W="$D/rules/workflow.md" H="$D/skills/_shared/hosts.md" M="$D/README.md" CL="$D/CHANGELOG.md" B row c n s a b
+  local K='- **Keep running.** When the owner gives feedback on a workstream or starts a new task, stop no other running work: lanes, reviewers, CI watches and background agents keep going.'
+  local MSG='A message that pauses, stops or re-briefs an agent says so plainly; every other message to a running agent says: "Continue your current work; do not wrap up early."'
+  B=$(awk '/^## Phase ends$/{f=1;next} /^## /{f=0} f' "$W" 2>/dev/null | grep -F -- "$K")
+  n=$(printf '%s' "$B" | grep -c '^'); [ "$n" = 1 ] || { echo "COUNT    rules/workflow.md (## Phase ends): Keep running bullet x$n, expected 1"; fail=1; }
+  for s in 'Stopping includes cancelling or closing an agent and sending it a message that makes it wrap up early.' \
+    'A workstream conflicts with the new work only if they share files or ownership (`_shared/coordination-contract.md` §4), a branch or worktree, or a runtime resource (`_shared/coordination-contract.md` §5), if the new input changes that workstream'"'"'s own goal or plan, or if the owner asks to stop or pause it; then pause or re-brief only that workstream and say which and why in one line.' \
+    'Deliver feedback on a running workstream to its live lane agent with `message-live-subagent` (hosts.md; host limits: `keep-running`, hosts.md), never to a running reviewer, and only to the workstream it is about.' \
+    'Send running agents no status pings: read their output, branch or the store instead; the silent-lane ping (`_shared/coordination-contract.md` §5) is the one exception.' \
+    "$MSG" \
+    'This starts nothing without the go it already needs and raises no cap; the owner'"'"'s stop or pause always wins.'; do
+    printf '%s\n' "$B" | grep -qF -- "$s" || { echo "MISSING  rules/workflow.md (Keep running): $s"; fail=1; }
+  done
+  n=$(grep -cF -- "$MSG" "$W" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    rules/workflow.md: continue sentence x${n:-0}, expected 1"; fail=1; }
+  awk '/^- \*\*Defaults\.\*\*/{f=1;next} /^- \*\*Not defaults\.\*\*/{f=0} f' "$W" 2>/dev/null | grep -qxF -- '  - Keeping other work running on owner input (Phase ends, "Keep running"); turned off, that bullet does not apply.' || { echo "MISSING  rules/workflow.md (Defaults): Keep running entry"; fail=1; }
+  n=$(grep -c '^| keep-running |' "$H" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    skills/_shared/hosts.md: keep-running row x${n:-0}, expected 1"; fail=1; }
+  row=$(grep '^| keep-running |' "$H" 2>/dev/null)
+  c=$(printf '%s\n' "$row" | awk -F'|' '{print $3}')
+  for s in 'keep running across turns' 'message-live-subagent' 'Not claimed:'; do printf '%s\n' "$c" | grep -qF -- "$s" || { echo "MISSING  skills/_shared/hosts.md (keep-running, Claude): $s"; fail=1; }; done
+  c=$(printf '%s\n' "$row" | awk -F'|' '{print $4}')
+  for s in 'Unverified on codex-cli 0.174.0 (2026-12-10):' 'keeps running after the parent'"'"'s turn ends' 'interrupts the turn or its children' 'how the parent learns a child finished' 'record each running child' 'never re-spawn a child that may still be running' 're-spawn it only on the owner'"'"'s go once it is reported blocked.' 'Re-verify this row after any Codex upgrade.'; do printf '%s\n' "$c" | grep -qF -- "$s" || { echo "MISSING  skills/_shared/hosts.md (keep-running, Codex): $s"; fail=1; }; done
+  printf '%s\n' "$c" | grep -qE -- '(^| )Verified on' && { echo "PRESENT  skills/_shared/hosts.md (keep-running, Codex): a verified claim"; fail=1; }
+  c=$(printf '%s\n' "$row" | awk -F'|' '{print $5}')
+  printf '%s\n' "$c" | grep -qF -- 'say which lane is paused' || { echo "MISSING  skills/_shared/hosts.md (keep-running, Fallback): say which lane is paused"; fail=1; }
+  has "$H" 'Feature flags re-checked on codex-cli 0.174.0 (2026-12-10): unchanged; tool schemas not re-checked there.'
+  has "$M" '- **Keep running.** Keeping other work running when you give feedback or start a new task (workflow rules, Phase ends, "Keep running") is a listed default in "Defaults and invariants".'
+  has "$M" 'It changes no invariant, gate, consent rule or lane cap, and starts no work without the go it already needs.'
+  has "$M" 'Only a workstream that conflicts with the new work pauses or is re-briefed, and your stop or pause always wins.'
+  n=$(grep -cx -- '## Unreleased' "$CL" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    CHANGELOG.md: '## Unreleased' x${n:-0}, expected 1"; fail=1; }
+  a=$(grep -nx -- '## Unreleased' "$CL" 2>/dev/null | cut -d: -f1); b=$(grep -nx -- '## v0.2.0' "$CL" 2>/dev/null | cut -d: -f1)
+  { [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]; } || { echo "ORDER    CHANGELOG.md: ## Unreleased must precede ## v0.2.0"; fail=1; }
+  awk '/^## /{f=($0=="## Unreleased")} f' "$CL" 2>/dev/null | grep -qF -- '- **Keep other work running on your input.**' || { echo "MISSING  CHANGELOG.md (## Unreleased): Keep other work running entry"; fail=1; }
+}
+
 reg() {
   local self="${BASH_SOURCE[0]}" a n
   a=$(grep -E '^  all\)' "$self" | grep -oE 't[0-9]+')
@@ -879,9 +915,9 @@ reg() {
 }
 
 case "${1:-all}" in
-  t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26) "$1" ;;
-  all) reg; t1; t2; t3; t4; t5; t6; t7; t9; t10; t11; t12; t13; t14; t15; t16; t17; t18; t19; t20; t21; t22; t23; t24; t25; t26 ;;
-  *) echo "usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26]"; exit 2 ;;
+  t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26|t27) "$1" ;;
+  all) reg; t1; t2; t3; t4; t5; t6; t7; t9; t10; t11; t12; t13; t14; t15; t16; t17; t18; t19; t20; t21; t22; t23; t24; t25; t26; t27 ;;
+  *) echo "usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26|t27]"; exit 2 ;;
 esac
 [ "$fail" -eq 0 ] && echo "OK ${1:-all}"
 exit "$fail"
