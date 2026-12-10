@@ -447,6 +447,13 @@ t18() {
   has "$O" 'If your Linear plan limits teams or issues, check them first'
   has "$O" 'each with its description from the Labels table'
   has "$S" 'If the workspace'"'"'s Linear plan caps issues, that cap is shared by every team in it.'
+  has "$S" 'Every check-in run (Steps 0-7) ends with this step. Call `ask-owner` (../_shared/hosts.md) once per batch, up to the host'"'"'s cap, until every open item has been asked;'
+  has "$S" 'where the host ends the turn per batch (hosts.md Rules), continue on the owner'"'"'s next message.'
+  has "$S" 'A question asked outside `ask-owner` (its Fallback form counts), or a check-in that ends with open items and no `ask-owner` call (except a parked gate question under AFK, below), does not count.'
+  has "$S" 'Under AFK, a parked gate question is listed, and asked only as the workflow rules'"'"' "Under AFK" (Phase ends) allows.'
+  has "$S" 'every blocker (a failed or pending merge gate, a review FAIL past its bounce cap, a parked gate question such as a build or merge go, a missing tool or access)'
+  has "$S" 'With no open items, say "Nothing needs your input." in one line.'
+  has "$S" 'blocker, and pending decision (Step 7): one question per item'
   for e in 'delivery=(group, single-select)' 'planned=delivery' 'building=delivery' 'on-dev=delivery' 'dev-qa-passed=delivery' 'main-held=delivery' 'released=delivery' 'paused=(none)' 'owner-decision=(none)' 'chain=(group, single-select)' 'chain-1=chain' 'chain-2=chain' 'chain-3=chain' 'chain-4=chain' 'chain-5=chain'; do
     l=${e%%=*}; p=${e#*=}
     r=$(awk -F' [|] ' -v l="| $l" -v p="$p" '$1==l{m++} $1==l && $2==p && $3 ~ /[.] [|]$/{n++} END{print (n==1 && m==1) ? "ok" : "bad"}' "$O")
