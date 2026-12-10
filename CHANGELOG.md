@@ -2,6 +2,21 @@
 
 Each version lists what changed for you, the files it touched (a fork that edited them should expect merge conflicts there) and how to upgrade. `<kit>` is the path of your checkout; the install paths are README "Place the kit".
 
+## Unreleased
+
+### Changed
+- **Keep other work running on your input.** When you give feedback on one workstream or start a new task, the agent no longer stops other running work: lanes, reviewers, CI watches and background agents keep going. Only a workstream that conflicts with the new work (same files or ownership, same branch or worktree, a shared runtime resource, a change to its own goal or plan, or your request to stop or pause it) pauses or is re-briefed, and the agent says which and why in one line.
+- Feedback on a running workstream goes to its live lane agent (never to a running reviewer), and only to that one. The agent sends running agents no status pings (the silent-lane check stays), and any message to one that does not pause, stop or re-brief it says to continue and not wrap up early.
+- Unchanged: invariants, gates, consent, the concurrent-lane cap and the AFK grants. Your stop or pause always wins, and no work starts without the go it already needs.
+- It is a listed default in the workflow rules' "Defaults and invariants": turn it off in your own instructions (README, Customize).
+- Codex: whether a spawned agent keeps running after the main turn ends is not yet verified; until it is, the agent records each running agent before it ends a turn and checks them on the next (`skills/_shared/hosts.md`, `keep-running` row).
+
+### Files touched
+Since `ed46ae1`: `rules/workflow.md`, `skills/_shared/hosts.md`, `tests/swarm-check.sh`, `README.md`, `CHANGELOG.md`.
+
+### Upgrade
+Follow the v0.2.0 steps below for your host (Claude Code symlinked, copied, or Codex: replace only the kit block in `~/.codex/AGENTS.md`), then run README Verify.
+
 ## v0.2.0
 
 First tagged release.
