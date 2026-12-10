@@ -688,7 +688,7 @@ t23() {
   has "$R" 'Never fetch a cited URL whose query string carries plan text; list that claim as "not verified".'
   local TP="$I/templates.md" DPS="$D/skills/draft-plan/SKILL.md" TF h c q p=0
   TF=$(awk '/^~~~/{f=!f;next} f' "$TP")
-  for h in 'Immediate next actions' 'Problem' 'Goals and non-goals' 'Participants' 'User stories' 'Guardrails' 'Impact sizing' 'Milestones' 'Open questions and decisions' 'Competitive research' 'Decision register' 'Log'; do
+  for h in 'Immediate next actions' 'Overview' 'Problem' 'Goals and non-goals' 'Participants' 'User stories' 'Guardrails' 'Proposed experience' 'Impact sizing' 'Analytics and success measures' 'Product milestones' 'Open questions and decisions' 'Validation milestones' 'Competitive research' 'Decision register' 'Log'; do
     c=$(printf '%s\n' "$TF" | grep -cxF -- "## $h")
     q=$(printf '%s\n' "$TF" | grep -nxF -m1 -- "## $h" | cut -d: -f1)
     { [ "$c" = 1 ] && [ "$q" -gt "$p" ]; } || { echo "ORDER    skills/ideate/templates.md: '## $h' missing, repeated or out of PRD order inside the template fence"; fail=1; }
@@ -707,6 +707,49 @@ t23() {
   has "$TP" 'add a missing PRD heading only when an edit writes under it, and leave the structure alone otherwise'
   has "$TP" '| Measure | Range | Assumptions | Evidence status |'
   printf '%s\n' "$TF" | grep -qxF -- '| Decision | Status | Rationale | Evidence | Revisit trigger |' || { echo "MISSING  skills/ideate/templates.md (inside the template fence): register header row"; fail=1; }
+  printf '%s\n' "$TF" | grep -qxF -- '## Milestones' && { echo "PRESENT  skills/ideate/templates.md (inside the template fence): ## Milestones"; fail=1; }
+  has "$TP" 'Its headings, Overview through Open questions and decisions, exist from the first write'
+  has "$TP" 'a small, cheap or reversible idea keeps each to a line'
+  has "$TP" 'Milestones as Validation milestones)'
+  has "$TP" 'Execution phases (build work) are planned later by draft-plan and never listed here'
+  has "$TP" '| Measure | Definition (unit, numerator / denominator, cohort, window) | Exclusions, duplicates, retries, attribution | Baseline (status) | Target (status) |'
+  has "$TP" 'Baseline and target each say Agreed, Proposed or not yet established; never invented.'
+  has "$TP" 'without repeating that line'
+  has "$TP" 'the table is for several measures that need definitions'
+  has "$TP" '| Milestone | What becomes available, to whom | Acceptance criteria (what the user can do when done) | Stories covered | Depends on (validation milestones, launch dependencies) | Status |'
+  has "$TP" '| Question | Kind | Why it matters | Who answers, next action | Blocks |'
+  has "$I/stages.md" '## Analytics and success measures'
+  has "$I/stages.md" 'never a stage everyone must pass'
+  has "$I/stages.md" 'Never invent a baseline or a target'
+  has "$I/stages.md" 'event schemas, pipelines, queries and dashboards are the build plan'"'"'s'
+  has "$I/stages.md" '## Product milestones'
+  has "$I/stages.md" 'are activities, never a product milestone'
+  has "$I/stages.md" 'never a product milestone'"'"'s acceptance criteria'
+  has "$I/stages.md" 'neither are execution phases (build work)'
+  has "$I/stages.md" 'operators or support staff with product responsibilities'
+  has "$I/stages.md" 'Keep the historical baseline, the expected benefit and any projection apart'
+  has "$I/stages.md" 'what a change does to people already in progress'
+  has "$I/stages.md" 'ask only when the answer materially changes direction and no stated assumption will do, through one concrete scenario'
+  has "$I/stages.md" 'never re-ask a settled one'
+  has "$I/stages.md" '## Completeness pass (before any handoff, and before calling the ideation ready)'
+  has "$I/stages.md" 'not new research and not a build authorization'
+  has "$I/stages.md" 'Analytics and success measures is present, or says'
+  has "$I/stages.md" 'never as verified'
+  has "$I/stages.md" 'material added after it is named as not covered'
+  has "$I/stages.md" 'A missing number is not by itself a blocker'
+  has "$I/stages.md" 'go on one that needs build work hands it off with that product milestone'
+  has "$I/stages.md" 'limited to the work that experiment needs: it is not approval for wider scope'
+  has "$I/SKILL.md" 'Run the completeness pass (`stages.md`) before any handoff.'
+  has "$I/SKILL.md" "At the founder's go on a product milestone, or on a validation milestone that needs build work"
+  hasnt "$I/SKILL.md" 'go on a build milestone'
+  has "$I/SKILL.md" "acceptance criteria (the product milestone's own; a validation milestone it depends on is a precondition)"
+  has "$I/SKILL.md" 'success measures, experience rules, product milestones, launch dependencies, Open technical unknowns (evidence status, what each blocks), the Independent check'"'"'s status and scope, reuse classification,'
+  has "$I/SKILL.md" 'A review covers only what it read: never claim it covered material added later.'
+  has "$I/SKILL.md" 'A stakeholder summary or PRD settles nothing new: each item keeps its register status (Agreed, Proposed, Deferred, Rejected) or stays Open.'
+  has "$I/SKILL.md" 'Never re-ask what its Guardrails, Decision register or Log settle.'
+  has "$DPS" '(with no milestone named, ask which one); with a validation milestone named alone, ask which product milestone it serves'
+  has "$DPS" "the go on any validation milestone that the product milestone depends on or tests is a precondition, not acceptance, and a validation milestone's thresholds are never build acceptance"
+  has "$DPS" 'the milestone'"'"'s experience rules and success measures read the same way (Agreed: requirements; Proposed: unknowns; verified current behaviour: facts to re-check)'
   has "$I/SKILL.md" 'choose, compare or recommend a tech stack for the build, or record a stack preference (the build plan'"'"'s job; naming existing products and assets is fine);'
   has "$I/SKILL.md" "with the plan file's path (if there is one) and that milestone:"
   has "$I/SKILL.md" 'Template (PRD on top)'
@@ -735,7 +778,7 @@ t23() {
   has "$DPS" "choosing the stack and the build approach stays this skill's job"
   has "$H" 'Queries disclose the idea: if the owner marked it confidential, ask before searching.'
   n=$(wc -c < "$I/SKILL.md" | tr -d ' ')
-  [ "$n" -le 13312 ] || { echo "TOOBIG   skills/ideate/SKILL.md: $n bytes (>13312)"; fail=1; }
+  [ "$n" -le 13824 ] || { echo "TOOBIG   skills/ideate/SKILL.md: $n bytes (>13824)"; fail=1; }
   n=$(grep -c '^~~~' "$I/templates.md"); [ "$n" = 2 ] || { echo "COUNT    skills/ideate/templates.md: $n fence lines, expected 2"; fail=1; }
 }
 

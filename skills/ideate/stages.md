@@ -1,12 +1,14 @@
 # Stages: checklists (load only the section you are working)
 
 ## Frame the opportunity
-- Concept and intended outcome; problem statement; existing workarounds.
-- Participants: purchaser, user, beneficiary and anyone else affected, when they differ.
+- Overview: what it is, for whom and why it matters, in a few sentences a reader without context can follow.
+- Problem and evidence: the current experience, what it costs the user, existing workarounds, and which parts are known (with evidence status) and which hypothesized.
+- Participants: purchaser, user, beneficiary, operators or support staff with product responsibilities, and anyone else affected, when they differ.
 - User stories (use cases): primary and secondary, prioritized by frequency, urgency, severity, existing alternatives and ease of validation.
 - Motivations and adoption barriers for each participant.
-- Impact sizing, where it applies: who is affected, how many, how often, and what it is worth or costs them, as ranges with stated assumptions and an evidence status for each number. No invented precision; if sizing would not change a decision, write "Not applicable: <reason>".
+- Impact sizing, where it applies: who is affected, how many, how often, and what it is worth or costs them, as ranges with stated assumptions and an evidence status for each number. No invented precision; if sizing would not change a decision, write "Not applicable: <reason>". Keep the historical baseline, the expected benefit and any projection apart, each labelled.
 - Goals, non-goals and guardrails. Record the founder's hard requirements and domain expertise as guardrails (a binding stack requirement for the new build goes to Open questions, quoting the founder, not here); they outrank web sources.
+- Success measures: how success will be assessed (Analytics and success measures, below), or `Not applicable: <reason>`.
 - Initial hypotheses, each as a Hypothesis row in the Evidence table.
 
 ## Research the landscape
@@ -41,10 +43,23 @@
 
 ## Design the experience
 - For each participant, the minimum useful path: discovery, onboarding, core interaction, completion, error and failure states, privacy controls, accessibility, repeat use, organic acquisition, optional monetization.
+- Write the chosen path into Proposed experience: the main journey, entry points, important states and recovery.
+- Before handoff, consolidate there the rules a builder would otherwise guess, where they apply: eligibility and timing; what triggers each state change; confirmation and communication; which actions are optional and which required; duplicate submission and retry; expiry, cancellation, unavailable capacity and recovery; operator configuration and what a change does to people already in progress; existing behaviour that must stay unchanged. Mark each rule Agreed (a founder decision in the Decision register), Proposed (yours), or verified current behaviour (with its evidence status).
+- When an ambiguous rule would change what gets built, first look for a settled answer in the plan file and sources; if there is none, ask only when the answer materially changes direction and no stated assumption will do, through one concrete scenario ("someone submits twice within a minute: one request or two?"), and never re-ask a settled one. Otherwise record a labelled assumption (Working assumptions) instead of asking.
 - For every new surface, say how users find it.
 - Lowest fidelity that answers the open question: a flow list, a wireframe, then an interactive mock. No high-fidelity design before the direction is agreed.
 - Physical-digital: treat the object and the digital path as one system (where it lives, how it wears, how it is replaced, what happens when the link or service changes). Long-lived printed links need opaque permanent IDs, revocation, and a destination that can change without reprinting.
 - Only promise in copy what the product actually does today.
+
+## Analytics and success measures
+- Every product ideation says how success will be assessed before any handoff or before it is called ready, or holds `Not applicable: <reason>`. Build on the success line under Goals without repeating it. Scale to the feature: a small idea gets one line naming the outcome and how it is seen; use a table only when several measures need definitions.
+- Primary outcome and its journey: the required stages in order, ending at the outcome, and what counts as reaching each stage. An optional step is a side branch, measured on its own if at all, never a stage everyone must pass.
+- Define each measure so two people would count the same thing: the counting unit (people, attempts and items are different units), numerator and denominator, and, where needed, the cohort (who is eligible to be counted, from when) and the observation window. Say how exclusions, duplicates, retries and attribution are handled.
+- A few diagnostic measures and guardrails (what must not get worse), not a full metric catalogue.
+- Baseline and target: each is Agreed (the founder's words), Proposed (labelled, with its reasoning) or not yet established. Never invent a baseline or a target; a missing number goes to Open questions with how it will be established.
+- Material instrumentation gaps (what cannot be measured today) and privacy limits on what may be collected.
+- Stay at the product level: suggested tracking names are labelled proposed; event schemas, pipelines, queries and dashboards are the build plan's, unless one decides feasibility.
+- Example (invented): a referral feature's journey is invite sent, invite accepted, first purchase by the invitee; resending an invite is a retry, not a stage; invites, accounts and purchases are different units.
 
 ## Economics and distribution
 - Match the operating model to the founder's objectives: free service, community utility, one-time purchase, optional premium physical product, donations, subscription, bulk distribution, partnership. Do not assume subscription or venture scale.
@@ -53,7 +68,14 @@
 - Distribution inside the product: can existing users bring in new ones without hurting usability or trust? Tag outbound links from day one so acquisition can be measured.
 - Partner channels: research the partners' actual platforms; pilot the lightest integration (embed or link) with a fallback; defer native integrations behind a demand gate.
 
+## Product milestones
+- A product milestone is a capability or user outcome becoming available ("members can list an item"), with its acceptance criteria (what the user can do when it is done), the user stories it covers and what it depends on (validation milestones, launch dependencies).
+- An evidence threshold (adoption, return use over weeks) is a validation milestone's go/no-go, never a product milestone's acceptance criteria.
+- Planning and review steps (a plan reviewed, research or a source inspection complete) are activities, never a product milestone.
+- No dates the founder did not set. The order is a proposal, not approval to release part of the product.
+
 ## Validation milestones
+- Validation milestones (`## Validation milestones` in the plan) test an uncertainty and name the decision it informs. They are not product milestones, and neither are execution phases (build work), which the build plan plans later. A validation milestone that ships something (an MVP, a pilot) names the product milestone it tests. A go on one that needs build work hands it off with that product milestone (in an older file, draft it as Proposed if absent, or ask which one it serves), limited to the work that experiment needs: it is not approval for wider scope, and the experiment's thresholds are its go/no-go, not build acceptance.
 - Organize around uncertainties, not build phases. Typical: M0 problem and competitive validation, M1 technical or physical proof of concept, M2 functional MVP, M3 closed field pilot, M4 operational and demand validation, V1 public release. Adapt freely; run independent workstreams in parallel.
 - Each milestone uses the template in templates.md and names the next smallest experiment.
 - Prefer behavioural evidence (sign-ups that act, pilots that pay or return, repeated use) over stated interest.
@@ -61,3 +83,15 @@
 - Demos for real prospects use real data, one page, no jargon; open questions labelled.
 - Risky moves (a domain change, a public launch, a pricing change) sit behind an evidence gate with a written fallback.
 - Skip monetization validation when monetization is not an objective.
+
+## Completeness pass (before any handoff, and before calling the ideation ready)
+A quick read of the whole file, not new research and not a build authorization. Fix or record each gap:
+- A reader without context can follow Overview, Problem and Proposed experience.
+- Goals, non-goals, scope, experience and rules agree with each other and with the Decision register.
+- Analytics and success measures is present, or says `Not applicable: <reason>`.
+- Product milestones are capabilities or outcomes with acceptance criteria, separate from validation milestones and from activities.
+- Impact claims carry evidence statuses; projections are labelled as projections.
+- Open questions separate founder decisions from technical unknowns and launch dependencies; each material one names its next action and what it blocks. A technical unknown goes to the build plan as Open, with its evidence status, never as verified.
+- Founder decisions (Agreed, quoted), your proposals (Proposed) and verified current behaviour (with evidence status) can be told apart.
+- Independent check: its status and what it covered (Log); material added after it is named as not covered, and the handoff says so.
+A missing number is not by itself a blocker. An undefined primary outcome or a contradictory product rule is resolved with the founder or explicitly bounded (an Open question saying what it blocks) before any handoff or calling the ideation ready. A small ideation passes with a line per section.
