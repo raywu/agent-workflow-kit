@@ -881,7 +881,7 @@ t24() {
     printf '%s\n' "$sec" | grep -qxF -- "$x" || { echo "MISSING  README.md (## Verify): $x"; fail=1; }
   done
   awk '/^## /{f=($0=="## Customize")} f' "$M" | grep -qF -- 'Turn them off with a line in your global or a repo'"'"'s instructions that names them; a session message replaces them only by naming them.' || { echo "MISSING  README.md (## Customize): Blocker alerts replaces them only by naming them"; fail=1; }
-  awk '/^## /{f=($0=="## Unreleased")} f' "$D/CHANGELOG.md" | grep -qxF -- '- README: Quick start now names impeccable next to gstack, and Verify step V5 prints the install step, with its notes, for each missing optional dependency; the `dependencies` row in `skills/_shared/hosts.md` now gives impeccable'"'"'s hook and telemetry notes for each tool and its both-tools form.' || { echo "MISSING  CHANGELOG.md (## Unreleased): README Quick start and V5 line"; fail=1; }
+  awk '/^## /{f=($0=="## v0.4.0")} f' "$D/CHANGELOG.md" | grep -qxF -- '- README: Quick start now names impeccable next to gstack, and Verify step V5 prints the install step, with its notes, for each missing optional dependency; the `dependencies` row in `skills/_shared/hosts.md` now gives impeccable'"'"'s hook and telemetry notes for each tool and its both-tools form.' || { echo "MISSING  CHANGELOG.md (## v0.4.0): README Quick start and V5 line"; fail=1; }
 }
 
 t25() {
@@ -1037,10 +1037,10 @@ t26() {
   done
   hasnt "$CL" 'commits, branch pushes and PR'
   has "$M" 'if you copied instead, re-copy the skills and agents after each update.'
-  n=$(grep -cx -- '## Unreleased' "$CL" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    CHANGELOG.md: '## Unreleased' x${n:-0}, expected 1"; fail=1; }
-  a=$(grep -nx -- '## Unreleased' "$CL" 2>/dev/null | head -1 | cut -d: -f1); b=$(grep -nx -- '## v0.3.0' "$CL" 2>/dev/null | head -1 | cut -d: -f1)
-  { [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]; } || { echo "ORDER    CHANGELOG.md: ## Unreleased must precede ## v0.3.0"; fail=1; }
-  s=$(awk '/^## /{f=($0=="## Unreleased")} f' "$CL" 2>/dev/null)
+  n=$(grep -cx -- '## v0.4.0' "$CL" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    CHANGELOG.md: '## v0.4.0' x${n:-0}, expected 1"; fail=1; }
+  a=$(grep -nx -- '## v0.4.0' "$CL" 2>/dev/null | head -1 | cut -d: -f1); b=$(grep -nx -- '## v0.3.0' "$CL" 2>/dev/null | head -1 | cut -d: -f1)
+  { [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]; } || { echo "ORDER    CHANGELOG.md: ## v0.4.0 must precede ## v0.3.0"; fail=1; }
+  s=$(awk '/^## /{f=($0=="## v0.4.0")} f' "$CL" 2>/dev/null)
   for q in '### Changed' '### Fixed' '### Files touched' '### Upgrade' \
     '- Turning off or replacing the keep-running default (README, Customize "Keep running") now keeps its two merge holds and its rule never to send feedback to a running reviewer.' \
     '- Coordination contract, merge order: every PR needs a fresh review returning PASS or PASS_WITH_NITS at its new head after a conflict resolution and is merged with `--match-head-commit`.' \
@@ -1055,24 +1055,30 @@ t26() {
     'The v0.3.0 tag and its release notes keep the original text.' \
     'Since `449c813` (v0.3.0):' \
     'Before this version, each prints 0.'; do
-    printf '%s\n' "$s" | grep -qF -- "$q" || { echo "MISSING  CHANGELOG.md (## Unreleased): $q"; fail=1; }
+    printf '%s\n' "$s" | grep -qF -- "$q" || { echo "MISSING  CHANGELOG.md (## v0.4.0): $q"; fail=1; }
   done
   for q in '- Blocker alerts: when work is held on you and its question is not asked in that turn (for example a gate question parked under AFK, or a block a lane reports), the agent tells you as soon as it verifies the blocker (for a lane'"'"'s report, when it next reads that report), before resuming other work, in a one-line alert naming what is held, the evidence and what clears it, or that the fix is still being worked out.' \
     'An alert asks nothing and opens no gate, and there are no timers (workflow rules, Phase ends, "Blocker alerts"; README, Customize "Blocker alerts").' \
     'No background notification is scheduled.' \
     'Open blockers, including questions asked but not yet answered, lead every check-in and status summary until closed, and a green CI run never hides one.' \
     '- Check-in: an ask replaced by a revised one is listed, not asked, and closes as stale once the revised ask is recorded; a block that needs no go and is verified cleared without you closes as resolved. Neither counts as your answer.'; do
-    printf '%s\n' "$s" | grep -qF -- "$q" || { echo "MISSING  CHANGELOG.md (## Unreleased): $q"; fail=1; }
+    printf '%s\n' "$s" | grep -qF -- "$q" || { echo "MISSING  CHANGELOG.md (## v0.4.0): $q"; fail=1; }
   done
-  printf '%s\n' "$s" | grep -qxF -- '- To confirm: `grep -cF '"'"'a paused lane, that it stays paused'"'"' ~/.claude/skills/swarm/SKILL.md` and `grep -cF '"'"'A subagent running a check-in asks nothing'"'"' ~/.claude/skills/check-in/SKILL.md` (Codex: the same files under `~/.agents/skills/`) each print 1. Before this version, each prints 0.' || { echo "MISSING  CHANGELOG.md (## Unreleased): the To confirm line"; fail=1; }
-  n=$(grep -cF -- 'a paused lane, that it stays paused' "$D/skills/swarm/SKILL.md" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    skills/swarm/SKILL.md: Unreleased check phrase x${n:-0}, expected 1"; fail=1; }
-  n=$(grep -cF -- 'A subagent running a check-in asks nothing' "$D/skills/check-in/SKILL.md" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    skills/check-in/SKILL.md: Unreleased check phrase x${n:-0}, expected 1"; fail=1; }
-  n=$(( $(wc -c < "$W") - 24809 )); [ "$n" = 0 ] || printf '%s\n' "$s" | grep -qF -- "- The kit block grows by $n bytes," || { echo "MISSING  CHANGELOG.md (## Unreleased): The kit block grows by $n bytes"; fail=1; }
+  printf '%s\n' "$s" | grep -qxF -- '- To confirm: `grep -cF '"'"'a paused lane, that it stays paused'"'"' ~/.claude/skills/swarm/SKILL.md` and `grep -cF '"'"'A subagent running a check-in asks nothing'"'"' ~/.claude/skills/check-in/SKILL.md` (Codex: the same files under `~/.agents/skills/`) each print 1, and `grep -cF '"'"'Blocker alerts (Phase ends'"'"' <kit>/rules/workflow.md` prints 1 (Codex: `codex debug prompt-input | grep -cF '"'"'Blocker alerts (Phase ends'"'"'` prints 1 or more). Before this version, each prints 0.' || { echo "MISSING  CHANGELOG.md (## v0.4.0): the To confirm line"; fail=1; }
+  for q in '- README: Quick start step 2 also says to read each dependency'"'"'s notes before you install it, and Verify step V1 allows more than the kit'"'"'s 6 agents when another tool adds its own, such as impeccable'"'"'s `impeccable-*` agents.' \
+    '- Blocker alerts are a new listed default, so they apply once your rules are updated (Codex: once the kit block is replaced). To turn them off, put a line that names them in your global or a repo'"'"'s instructions (README, Customize "Blocker alerts"); a held item then surfaces when its question is asked, as in v0.3.0. If your instructions turn off or replace the keep-running default, its two merge holds and its rule never to send feedback to a running reviewer now still apply.' \
+    '- Coordination contract, merge order: every PR needs a fresh review returning PASS or PASS_WITH_NITS at its new head after a conflict resolution and is merged with `--match-head-commit`. Its conflict-resolution steps (section 7) now say "merge" where they said "squash" or "squash-merge".'; do
+    printf '%s\n' "$s" | grep -qxF -- "$q" || { echo "MISSING  CHANGELOG.md (## v0.4.0, whole line): $q"; fail=1; }
+  done
+  n=$(grep -cF -- 'a paused lane, that it stays paused' "$D/skills/swarm/SKILL.md" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    skills/swarm/SKILL.md: v0.4.0 check phrase x${n:-0}, expected 1"; fail=1; }
+  n=$(grep -cF -- 'A subagent running a check-in asks nothing' "$D/skills/check-in/SKILL.md" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    skills/check-in/SKILL.md: v0.4.0 check phrase x${n:-0}, expected 1"; fail=1; }
+  n=$(grep -cF -- 'Blocker alerts (Phase ends' "$W" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    rules/workflow.md: v0.4.0 check phrase x${n:-0}, expected 1"; fail=1; }
+  printf '%s\n' "$s" | grep -qxF -- '- The kit block grows by 2300 bytes, so step 3'"'"'s `wc -c ~/.codex/AGENTS.md` check leaves less room for your own lines.' || { echo "MISSING  CHANGELOG.md (## v0.4.0): The kit block grows by 2300 bytes line"; fail=1; }
   f=$(printf '%s\n' "$s" | grep -F -- 'Since `449c813` (v0.3.0):')
   for q in rules/workflow.md skills/_shared/coordination-contract.md skills/_shared/hosts.md skills/afk/SKILL.md skills/check-in/SKILL.md skills/draft-plan/SKILL.md skills/swarm/SKILL.md tests/swarm-check.sh README.md CHANGELOG.md; do
-    printf '%s\n' "$f" | grep -qF -- "\`$q\`" || { echo "MISSING  CHANGELOG.md (## Unreleased, Files touched): $q"; fail=1; }
+    printf '%s\n' "$f" | grep -qF -- "\`$q\`" || { echo "MISSING  CHANGELOG.md (## v0.4.0, Files touched): $q"; fail=1; }
   done
-  n=$(printf '%s\n' "$f" | grep -o '`[^`]*`' | grep -c .); [ "$n" = 11 ] || { echo "COUNT    CHANGELOG.md (## Unreleased, Files touched): backticked names x$n, expected 11"; fail=1; }
+  n=$(printf '%s\n' "$f" | grep -o '`[^`]*`' | grep -c .); [ "$n" = 11 ] || { echo "COUNT    CHANGELOG.md (## v0.4.0, Files touched): backticked names x$n, expected 11"; fail=1; }
 }
 
 t27() {
