@@ -98,6 +98,7 @@ Linear wins only on owner-only facts: `dev-qa-passed`, `paused`, `owner-decision
 Never downgrade `dev-qa-passed` unless gh shows the PR closed unmerged. If Linear says released but gh shows no
 merge to main, gh wins and you flag it to the owner.
 
+Open blockers come first, before this summary (workflow rules, Phase ends, "Blocker alerts").
 Show the status summary with a mismatch table: issue | Linear state | gh state | correction.
 
 Also list: replayed rows from `.context/linear-pending.jsonl` (replay them first, per "Lifecycle");
@@ -150,6 +151,8 @@ The open items are: every `owner-decision` issue; every blocker (a failed or pen
 every mismatch gh could not settle; every pending owner ACTION (setup, keys, QA); and memory-only workstreams
 ("untracked in the store", proposed for import, never imported automatically). With no open items, say "Nothing needs your input." in one line.
 Under AFK, a parked gate question is listed, and asked only as the workflow rules' "Under AFK" (Phase ends) allows. This holds even when the item is also an `owner-decision` issue.
+Open blockers come first in this list, ordered by impact, and stay open items until closed (workflow rules, Phase ends, "Blocker alerts").
+Listed, not asked: a superseded ask and a blocker whose exact clearing action is still being scoped; a parked gate question follows the Under AFK line above; every other open blocker is asked here.
 
 ## Onboarding (no .linear.json)
 
@@ -182,7 +185,7 @@ gh-contradiction correction.
 | start `<branch>` | lane worktree created or lane spawned | building / In Progress |
 | stop | turn ends on CI wait, handoff/memory written, owner pauses the session, planning starts on a queued workstream, and `next:` differs from the last stop comment (else write nothing); also `save_status_update` if the issue has a project | unchanged; `next:` names the continuation point |
 | decision-open | a question the integrator cannot auto-pick, a FAIL needing a call, a blocked owner action | + `owner-decision`, assign owner |
-| decision-closed `<open-ref>` | owner answer in the integrator session, quoted verbatim, keyed by the answered decision-open's ref | − `owner-decision` when every decision-open ref has a matching decision-closed |
+| decision-closed `<open-ref>` | owner answer in the integrator session, quoted verbatim, keyed by the answered decision-open's ref; or, written by the integrator as the usual `lifecycle decision-closed <open-ref>` comment and never consent: `stale: superseded by <new-ref>`, only once `<new-ref>`'s decision-open, naming `<open-ref>` as superseded, is written, for a decision-open whose exact action a revised ask replaced (the new ask needs its own answer); or `resolved: <evidence>`, for a block that needs no go, verified cleared without the owner (for example tool access returns), never for a gate question | − `owner-decision` when every decision-open ref has a matching decision-closed |
 | pr-open / review | `gh pr view` OPEN (verified) / reviewer verdict at a verified sha | building; verdict comment only |
 | dev-merge | merged into dev (no-dev repo: skip) | on-dev |
 | dev-qa | ONLY the owner saying so in the integrator session, quoted (no-dev repo: skip) | dev-qa-passed |
@@ -211,6 +214,7 @@ When I say "check in":
    sentence on what it is and why it matters, then where it stands, what is
    running, what is waiting on me. Verify against current state rather than
    recalling it. Skip this step if a current update is already on screen.
+   Either way, open blockers come first, before any update (workflow rules, Phase ends, "Blocker alerts").
 2. Then interview me, with `ask-owner`, for input on every open item,
    blocker, and pending decision (Step 7): one question per item, recommended option
    first.
