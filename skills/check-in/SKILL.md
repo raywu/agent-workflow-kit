@@ -146,13 +146,13 @@ Every check-in run (Steps 0-7) ends with this step. Call `ask-owner` (../_shared
 where the host ends the turn per batch (hosts.md Rules), continue on the owner's next message.
 A subagent running a check-in asks nothing (workflow rules, Phase ends, "Who asks"): it ends with the open items in its report, and the integrator asks them.
 One question per item, recommended option first; an item that fits two kinds below gets one question. A question already answered this session is not open.
-A question asked outside `ask-owner` (its Fallback form counts), or a check-in that ends with open items and no `ask-owner` call (except a parked gate question under AFK, below), does not count.
+A question asked outside `ask-owner` (its Fallback form counts), or a check-in that ends with open items and no `ask-owner` call (except a parked gate question under AFK or an item listed, not asked, below), does not count.
 The open items are: every `owner-decision` issue; every blocker (a failed or pending merge gate, a review FAIL past its bounce cap, a parked gate question such as a build or merge go, a missing tool or access);
 every mismatch gh could not settle; every pending owner ACTION (setup, keys, QA); and memory-only workstreams
 ("untracked in the store", proposed for import, never imported automatically). With no open items, say "Nothing needs your input." in one line.
 Under AFK, a parked gate question is listed, and asked only as the workflow rules' "Under AFK" (Phase ends) allows. This holds even when the item is also an `owner-decision` issue.
 Open blockers come first in this list, ordered by impact, and stay open items until closed (workflow rules, Phase ends, "Blocker alerts").
-Listed, not asked: a superseded ask and a blocker whose exact clearing action is still being scoped; a parked gate question follows the Under AFK line above; every other open blocker is asked here.
+Listed, not asked (workflow rules, Phase ends, "Blocker alerts"): a superseded ask and a blocker whose exact clearing action is still being scoped; a parked gate question follows the Under AFK line above; every other open blocker is asked here.
 
 ## Onboarding (no .linear.json)
 

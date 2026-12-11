@@ -36,7 +36,7 @@ Rows marked (agent) are dispatched by the skills or your main session, not run b
 
 ## Quick start
 1. Clone this repo.
-2. Install gstack, and impeccable if you plan UI work (both recommended; see [Dependencies](#dependencies)).
+2. Install gstack, and impeccable if you plan UI work (both recommended; see [Dependencies](#dependencies) and read each one's notes before you install it).
 3. Place the kit for your host: [Place the kit](#place-the-kit).
 4. Run the checks in [Verify](#verify).
 5. Start with `/draft-plan <goal>` (on Codex, `$draft-plan <goal>`), or `/ideate` (`$ideate`) for an idea you have not validated yet.
@@ -91,7 +91,7 @@ Then run the Verify section below and report each result.
 ## Verify
 Run these after placing the kit and report each result.
 
-- **V1 Claude.** `ls -la ~/.claude/skills ~/.claude/agents`. Then ask Claude "List your available skills and agents". All 8 skills (`draft-plan`, `swarm`, `roadmap`, `integrator`, `worker`, `check-in`, `afk`, `ideate`) and 6 agents appear, and `draft-plan` appears once.
+- **V1 Claude.** `ls -la ~/.claude/skills ~/.claude/agents`. Then ask Claude "List your available skills and agents". All 8 skills (`draft-plan`, `swarm`, `roadmap`, `integrator`, `worker`, `check-in`, `afk`, `ideate`) and 6 agents appear (more if another tool adds its own, such as impeccable's `impeccable-*` agents), and `draft-plan` appears once.
 - **V2 Codex.** `codex debug prompt-input | grep -oE '\b(draft-plan|swarm|roadmap|integrator|worker|check-in|afk|ideate):' | sort | uniq -c` shows each skill once (the rules text also names them, so a plain grep finds more). Or ask Codex "List your available skills".
 - **V3 Portability.** From the kit checkout, run `bash tests/leak-check.sh`. It checks the kit's own files (not other installed skills) for host-specific tool names, old skill names and absolute home paths (in skills, rules and agents, apart from the agents' standard role-file pointer); it is not a personal-data or secrets scan. It prints `OK leak-check`.
 - **V4 Rules.** Claude: ask "Quote the first line under AFK mode". Codex: the AGENTS.md text appears in `codex debug prompt-input`, and `wc -c` of it is under 32768.
