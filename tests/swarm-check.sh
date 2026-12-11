@@ -424,9 +424,17 @@ t16() {
   has "$D/README.md" 'open on the device they review on (default: their phone)'
 }
 t17() {
-  local H="$D/skills/_shared/hosts.md" P="$D/skills/draft-plan/SKILL.md" M="$D/README.md"
+  local H="$D/skills/_shared/hosts.md" P="$D/skills/draft-plan/SKILL.md" M="$D/README.md" x
   grep '^| dependencies |' "$H" | grep -qF -- 'npx impeccable install --scope=global --providers=claude`' || { echo "MISSING  skills/_shared/hosts.md: dependencies row impeccable claude"; fail=1; }
   grep '^| dependencies |' "$H" | grep -qF -- 'npx impeccable install --scope=global --providers=codex`, then approve its hooks in `/hooks`' || { echo "MISSING  skills/_shared/hosts.md: dependencies row impeccable codex"; fail=1; }
+  local dc dx
+  dc=$(grep '^| dependencies |' "$H" | awk -F' [|] ' '{print $2}'); dx=$(grep '^| dependencies |' "$H" | awk -F' [|] ' '{print $3}')
+  for x in 'impeccable (UI work): `npx impeccable install --scope=global --providers=claude`. It offers a design hook that goes into `~/.claude/settings.json` (mind this if you sync that file). Telemetry is on by default; `npx impeccable telemetry off` turns it off.'; do
+    printf '%s\n' "$dc" | grep -qF -- "$x" || { echo "MISSING  skills/_shared/hosts.md (dependencies, Claude cell): $x"; fail=1; }
+  done
+  for x in 'impeccable (UI work): `npx impeccable install --scope=global --providers=codex`, then approve its hooks in `/hooks`. Both tools: use `--providers=claude,codex` instead, with each tool'"'"'s notes. Telemetry is on by default; `npx impeccable telemetry off` turns it off.'; do
+    printf '%s\n' "$dx" | grep -qF -- "$x" || { echo "MISSING  skills/_shared/hosts.md (dependencies, Codex cell): $x"; fail=1; }
+  done
   has "$H" '| design-skill | impeccable, via invoke-skill (`/impeccable`). | impeccable, via invoke-skill (`$impeccable`). | Any installed frontend or design skill, labelled FALLBACK; none: say so on the brief'"'"'s first line. |'
   has "$P" 'interaction plan, impeccable (`design-skill`); and, when the repo has .linear.json, Linear.'
   has "$P" 'UI: use `design-skill` (`../_shared/hosts.md`) to investigate and, in 3b, to build the mock.'
@@ -463,7 +471,7 @@ t18() {
   for x in 'Every check-in run (Steps 0-7) ends with this step. Call `ask-owner` (../_shared/hosts.md) once per batch, up to the host'"'"'s cap, until every open item has been asked;' \
     'where the host ends the turn per batch (hosts.md Rules), continue on the owner'"'"'s next message.' \
     'A subagent running a check-in asks nothing (workflow rules, Phase ends, "Who asks"): it ends with the open items in its report, and the integrator asks them.' \
-    'A question asked outside `ask-owner` (its Fallback form counts), or a check-in that ends with open items and no `ask-owner` call (except a parked gate question under AFK, below), does not count.' \
+    'A question asked outside `ask-owner` (its Fallback form counts), or a check-in that ends with open items and no `ask-owner` call (except a parked gate question under AFK or an item listed, not asked, below), does not count.' \
     'Under AFK, a parked gate question is listed, and asked only as the workflow rules'"'"' "Under AFK" (Phase ends) allows. This holds even when the item is also an `owner-decision` issue.' \
     'every blocker (a failed or pending merge gate, a review FAIL past its bounce cap, a parked gate question such as a build or merge go, a missing tool or access)' \
     'With no open items, say "Nothing needs your input." in one line.'; do
@@ -471,7 +479,7 @@ t18() {
   done
   has "$S" 'blocker, and pending decision (Step 7): one question per item'
   printf '%s\n' "$sec" | grep -qF -- 'Open blockers come first in this list, ordered by impact, and stay open items until closed (workflow rules, Phase ends, "Blocker alerts").' || { echo "MISSING  skills/check-in/SKILL.md (## Step 7): Open blockers come first"; fail=1; }
-  printf '%s\n' "$sec" | grep -qxF -- 'Listed, not asked: a superseded ask and a blocker whose exact clearing action is still being scoped; a parked gate question follows the Under AFK line above; every other open blocker is asked here.' || { echo "MISSING  skills/check-in/SKILL.md (## Step 7): Listed, not asked"; fail=1; }
+  printf '%s\n' "$sec" | grep -qxF -- 'Listed, not asked (workflow rules, Phase ends, "Blocker alerts"): a superseded ask and a blocker whose exact clearing action is still being scoped; a parked gate question follows the Under AFK line above; every other open blocker is asked here.' || { echo "MISSING  skills/check-in/SKILL.md (## Step 7): Listed, not asked"; fail=1; }
   [ "$(grep -B1 -xF -- 'Show the status summary with a mismatch table: issue | Linear state | gh state | correction.' "$S" | head -1)" = 'Open blockers come first, before this summary (workflow rules, Phase ends, "Blocker alerts").' ] || { echo "MISSING  skills/check-in/SKILL.md (## Step 4, line before the status summary): Open blockers come first, before this summary"; fail=1; }
   [ "$(grep -A1 -xF -- '   recalling it. Skip this step if a current update is already on screen.' "$S" | tail -1)" = '   Either way, open blockers come first, before any update (workflow rules, Phase ends, "Blocker alerts").' ] || { echo "MISSING  skills/check-in/SKILL.md (## Check in, step 1 last line): Either way, open blockers come first"; fail=1; }
   n=$(grep -cF -- 'open blockers come first' "$S"); [ "$n" = 1 ] || { echo "COUNT    skills/check-in/SKILL.md: open blockers come first x$n, expected 1"; fail=1; }
@@ -864,10 +872,16 @@ t24() {
   q=$(awk '/^## /{f=($0=="## Quick start")} f' "$M")
   for x in '(#dependencies)' '(#place-the-kit)' '(#verify)'; do printf '%s\n' "$q" | grep -qF -- "$x" || { echo "MISSING  README.md: Quick start link $x"; fail=1; }; done
   for x in '## Dependencies' '## Place the kit' '## Verify'; do grep -qx -- "$x" "$M" || { echo "MISSING  README.md: heading $x"; fail=1; }; done
-  has "$M" '2. Install gstack, and impeccable if you plan UI work (both recommended; see [Dependencies](#dependencies)).'
+  printf '%s\n' "$q" | grep -qxF -- '2. Install gstack, and impeccable if you plan UI work (both recommended; see [Dependencies](#dependencies) and read each one'"'"'s notes before you install it).' || { echo "MISSING  README.md (## Quick start): step 2 with notes"; fail=1; }
+  hasnt "$M" '2. Install gstack, and impeccable if you plan UI work (both recommended; see [Dependencies](#dependencies)).'
   hasnt "$M" '2. Install gstack (recommended; see [Dependencies](#dependencies)).'
-  has "$M" 'For each one missing, print its install step for your host from that row, with its notes.'
-  has "$D/CHANGELOG.md" 'Quick start now names impeccable next to gstack'
+  sec=$(awk '/^## /{f=($0=="## Verify")} f' "$M")
+  for x in '- **V5 Optional deps.** Report which gstack, impeccable and Linear features are present, using the `dependencies` row of `skills/_shared/hosts.md`. For each one missing, print its install step for your host from that row, with its notes.' \
+    '- **V1 Claude.** `ls -la ~/.claude/skills ~/.claude/agents`. Then ask Claude "List your available skills and agents". All 8 skills (`draft-plan`, `swarm`, `roadmap`, `integrator`, `worker`, `check-in`, `afk`, `ideate`) and 6 agents appear (more if another tool adds its own, such as impeccable'"'"'s `impeccable-*` agents), and `draft-plan` appears once.'; do
+    printf '%s\n' "$sec" | grep -qxF -- "$x" || { echo "MISSING  README.md (## Verify): $x"; fail=1; }
+  done
+  awk '/^## /{f=($0=="## Customize")} f' "$M" | grep -qF -- 'Turn them off with a line in your global or a repo'"'"'s instructions that names them; a session message replaces them only by naming them.' || { echo "MISSING  README.md (## Customize): Blocker alerts replaces them only by naming them"; fail=1; }
+  awk '/^## /{f=($0=="## Unreleased")} f' "$D/CHANGELOG.md" | grep -qxF -- '- README: Quick start now names impeccable next to gstack, and Verify step V5 prints the install step, with its notes, for each missing optional dependency; the `dependencies` row in `skills/_shared/hosts.md` now gives impeccable'"'"'s hook and telemetry notes for each tool and its both-tools form.' || { echo "MISSING  CHANGELOG.md (## Unreleased): README Quick start and V5 line"; fail=1; }
 }
 
 t25() {
@@ -1045,6 +1059,8 @@ t26() {
   done
   for q in '- Blocker alerts: when work is held on you and its question is not asked in that turn (for example a gate question parked under AFK, or a block a lane reports), the agent tells you as soon as it verifies the blocker (for a lane'"'"'s report, when it next reads that report), before resuming other work, in a one-line alert naming what is held, the evidence and what clears it, or that the fix is still being worked out.' \
     'An alert asks nothing and opens no gate, and there are no timers (workflow rules, Phase ends, "Blocker alerts"; README, Customize "Blocker alerts").' \
+    'No background notification is scheduled.' \
+    'Open blockers, including questions asked but not yet answered, lead every check-in and status summary until closed, and a green CI run never hides one.' \
     '- Check-in: an ask replaced by a revised one is listed, not asked, and closes as stale once the revised ask is recorded; a block that needs no go and is verified cleared without you closes as resolved. Neither counts as your answer.'; do
     printf '%s\n' "$s" | grep -qF -- "$q" || { echo "MISSING  CHANGELOG.md (## Unreleased): $q"; fail=1; }
   done
