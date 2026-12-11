@@ -240,7 +240,7 @@ a review verdict as a milestone receipt.
    writer, so there is no lane PR to conflict with; writing mid-batch is correct here.
    Treat a null return (subagent died on a terminal API error), and a truncated or
    summary-only return (no verdict, contract §5 "Lane survival"), as `state: blocked`: file
-   a queue row, re-spawn once, then escalate.
+   a queue row, re-spawn once (where the host's `keep-running` row allows it, `../_shared/hosts.md`), then escalate.
 2. **Review** — spawn a reviewer per PR when CI reports success at the verified head SHA,
    (Workstream store: on the verdict, the main agent writes `lifecycle review #<n>@<sha7>`.)
    not on PR arrival and not after all lanes return. Pipeline, not barrier: review of lane
@@ -318,7 +318,8 @@ wait — escalate or collapse lanes immediately.
 The operator grants it once at bootstrap and ordinary code merges then flow without
 re-asking — re-asking per batch would reintroduce exactly the cycle latency `/swarm`
 exists to remove, since rolling waves make merges continuous rather than batched.
-Each merge passes `--match-head-commit <sha>` to `gh pr merge`, with `<sha>` the verified head SHA the reviewer ruled on, so a head that moved after review fails to merge instead of landing unreviewed.
+Each merge passes `--match-head-commit <sha>` to `gh pr merge`, with `<sha>` the full verified head SHA (`headRefOid`) the reviewer ruled on, so a head that moved after review fails to merge instead of landing unreviewed. After such a failure, the new head needs green CI and a fresh reviewer's PASS or PASS_WITH_NITS at that SHA (Integration loop, step 2) before any merge.
+An open feedback hold or goal-change void (workflow rules, Phase ends, "Keep running") also blocks the merge: record it in the Review log's Outcome as `hold open: <ref>` until a fresh reviewer briefed with that feedback returns PASS or PASS_WITH_NITS (for a goal-change void, one briefed with the change) at the verified head SHA; the owner's word, given after that feedback, to merge that PR as is lifts only a feedback hold.
 
 It does **not** extend to: a merge whose verdict carries `ci.conclusion` `no_ci`, a `gh pr update-branch` commit, schema migrations, deploys, anything destructive or
 irreversible, force-pushes, or changes touching production credentials. Those need
@@ -354,7 +355,7 @@ Contract §1 skeleton, with:
   verdicts refer to superseded SHAs, local and remote main diverge, and an agent ID may
   not be routable once the main session died. Re-run `gh pr view`, re-check branch tips
   and merge-base against the recorded SHA, and probe an agent ID with a cheap
-  `message-live-subagent` before acting on any row. A row that does not reconcile is stale.
+  `message-live-subagent` before acting on any row (to a running lane it says "Continue your current work; do not wrap up early."; to a paused lane, that it stays paused). A row that does not reconcile is stale.
 - **Row budget: 200 bytes.** A queue row is a fact, a status, and a pointer — never the
   reasoning. Reasoning goes in a PR comment or a memory file, both of which survive
   compaction and neither of which is reloaded on every resume; the row carries the link.

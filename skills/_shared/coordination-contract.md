@@ -129,12 +129,12 @@ credentials does not make it the worker's job.
 
 ## 7. Conflict resolution is serialized
 
-Each PR's conflict resolution must be cut against main *including every squash
+Each PR's conflict resolution must be cut against main *including every merge
 already landed this batch*. A resolution cut against older main goes CONFLICTING again
 the moment the prior PR lands. Never resolve two conflicted PRs in parallel.
 
 Per PR: `git fetch origin <branch>:prN-resolve` → merge `origin/main` → resolve →
-push to the PR branch → wait for CI → squash-merge. For coordination-doc conflicts,
+push to the PR branch → verify the new head → wait for CI → a fresh review returning PASS or PASS_WITH_NITS at that head → merge with `--match-head-commit <sha>` (that head). For coordination-doc conflicts,
 keep the newest version of each worker's status row from whichever side has it; for
 queue collisions, first-landed keeps its number and later rows take the next free
 ones with a `*(renumbered from N in merge)*` annotation, fixing in-row references.
