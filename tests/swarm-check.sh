@@ -864,6 +864,10 @@ t24() {
   q=$(awk '/^## /{f=($0=="## Quick start")} f' "$M")
   for x in '(#dependencies)' '(#place-the-kit)' '(#verify)'; do printf '%s\n' "$q" | grep -qF -- "$x" || { echo "MISSING  README.md: Quick start link $x"; fail=1; }; done
   for x in '## Dependencies' '## Place the kit' '## Verify'; do grep -qx -- "$x" "$M" || { echo "MISSING  README.md: heading $x"; fail=1; }; done
+  has "$M" '2. Install gstack, and impeccable if you plan UI work (both recommended; see [Dependencies](#dependencies)).'
+  hasnt "$M" '2. Install gstack (recommended; see [Dependencies](#dependencies)).'
+  has "$M" 'For each one missing, print its install step for your host from that row, with its notes.'
+  has "$D/CHANGELOG.md" 'Quick start now names impeccable next to gstack'
 }
 
 t25() {
