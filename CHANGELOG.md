@@ -5,7 +5,7 @@ Each version lists what changed for you, the files it touched (a fork that edite
 ## Unreleased
 
 ### Changed
-- Turning off the keep-running default (README, Customize "Keep running") now keeps its two merge holds and its rule never to send feedback to a running reviewer.
+- Turning off or replacing the keep-running default (README, Customize "Keep running") now keeps its two merge holds and its rule never to send feedback to a running reviewer.
 - A stop or pause of work from you that names no workstream covers all running work; disarming AFK is not one.
 - `/swarm`: a merge that fails because the head moved needs green CI and a fresh reviewer's PASS or PASS_WITH_NITS at the new head before any merge; an open feedback hold or goal-change void also blocks a merge until a fresh reviewer briefed with that feedback (for a goal-change void, with the change) returns PASS or PASS_WITH_NITS at the verified head, and is recorded in the Review log. The resume probe tells a running lane to continue and a paused lane that it stays paused, and a lane is re-spawned only where your host's `keep-running` row allows it.
 - Coordination contract, merge order: every PR needs a fresh review returning PASS or PASS_WITH_NITS at its new head after a conflict resolution and is merged with `--match-head-commit`.
@@ -24,7 +24,7 @@ Since `449c813` (v0.3.0): `rules/workflow.md`, `skills/_shared/coordination-cont
 ### Upgrade
 Follow the v0.2.0 steps below for your host, then run README Verify. From v0.3.0:
 - No skill or agent was added or removed, and no agent file changed, so a symlinked install has nothing new to link. The rules and the `_shared`, `afk`, `check-in`, `draft-plan` and `swarm` skill folders changed: a copied install re-copies those skill folders (the rules load through the import line), and Codex replaces the kit block and re-copies them.
-- The kit block grows by 258 bytes, so step 3's `wc -c ~/.codex/AGENTS.md` check leaves less room for your own lines.
+- The kit block grows by 270 bytes, so step 3's `wc -c ~/.codex/AGENTS.md` check leaves less room for your own lines.
 - To confirm: `grep -cF 'a paused lane, that it stays paused' ~/.claude/skills/swarm/SKILL.md` and `grep -cF 'A subagent running a check-in asks nothing' ~/.claude/skills/check-in/SKILL.md` (Codex: the same files under `~/.agents/skills/`) each print 1. Before this version, each prints 0.
 
 ## v0.3.0
