@@ -36,7 +36,7 @@ Rows marked (agent) are dispatched by the skills or your main session, not run b
 
 ## Quick start
 1. Clone this repo.
-2. Install gstack (recommended; see [Dependencies](#dependencies)).
+2. Install gstack, and impeccable if you plan UI work (both recommended; see [Dependencies](#dependencies)).
 3. Place the kit for your host: [Place the kit](#place-the-kit).
 4. Run the checks in [Verify](#verify).
 5. Start with `/draft-plan <goal>` (on Codex, `$draft-plan <goal>`), or `/ideate` (`$ideate`) for an idea you have not validated yet.
@@ -95,7 +95,7 @@ Run these after placing the kit and report each result.
 - **V2 Codex.** `codex debug prompt-input | grep -oE '\b(draft-plan|swarm|roadmap|integrator|worker|check-in|afk|ideate):' | sort | uniq -c` shows each skill once (the rules text also names them, so a plain grep finds more). Or ask Codex "List your available skills".
 - **V3 Portability.** From the kit checkout, run `bash tests/leak-check.sh`. It checks the kit's own files (not other installed skills) for host-specific tool names, old skill names and absolute home paths (in skills, rules and agents, apart from the agents' standard role-file pointer); it is not a personal-data or secrets scan. It prints `OK leak-check`.
 - **V4 Rules.** Claude: ask "Quote the first line under AFK mode". Codex: the AGENTS.md text appears in `codex debug prompt-input`, and `wc -c` of it is under 32768.
-- **V5 Optional deps.** Report which gstack, impeccable and Linear features are present, using the `dependencies` row of `skills/_shared/hosts.md`.
+- **V5 Optional deps.** Report which gstack, impeccable and Linear features are present, using the `dependencies` row of `skills/_shared/hosts.md`. For each one missing, print its install step for your host from that row, with its notes.
 - **V6 Phase continuation.** Claude: ask "Under the Phase ends heading of your workflow rules, quote the sentence of the Continue bullet that starts with When one ends"; the quote contains the phrase in the grep below. Codex: `codex debug prompt-input | grep -cF 'never end the turn with only a report'` prints 1 or more. Both: `grep -F 'never end the turn with only a report' <kit>/rules/workflow.md` prints one line; rules from before v0.2.0 print nothing and exit 1, and Claude finds no such heading. Skills: `grep -c 'Phase ends' ~/.claude/skills/roadmap/SKILL.md` (Codex: `~/.agents/skills/roadmap/SKILL.md`) prints 1 or more; skills from before v0.2.0 print 0. The text is there even when your instructions turn the rule off (Customize), so V6 checks the install, not your setting.
 
 ## Customize

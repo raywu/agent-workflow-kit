@@ -14,6 +14,7 @@ Each version lists what changed for you, the files it touched (a fork that edite
 - Check-in: a subagent running a check-in asks nothing and reports its open items; a parked gate question under AFK stays parked even when it is also an `owner-decision` issue.
 - Hosts, `keep-running` row: after you interrupt the main turn on Claude Code, the agent checks each background agent before acting; on Codex, a blocked child is never re-spawned in the worktree it may still be writing, and under AFK the agent does not end a turn only to wait for a child.
 - `afk` defines a re-plan as a revision of the plan; `/draft-plan` treats acceptance criteria beyond an experiment's work as a non-goal.
+- README: Quick start now names impeccable next to gstack, and Verify step V5 prints the install command for each missing optional dependency.
 
 ### Fixed
 - README: a merge into main under a standing grant needs green CI and an independent PASS or PASS_WITH_NITS at the same commit.
