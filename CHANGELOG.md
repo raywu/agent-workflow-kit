@@ -2,7 +2,7 @@
 
 Each version lists what changed for you, the files it touched (a fork that edited them should expect merge conflicts there) and how to upgrade. `<kit>` is the path of your checkout; the install paths are README "Place the kit".
 
-## Unreleased
+## v0.4.0
 
 ### Changed
 - Blocker alerts: when work is held on you and its question is not asked in that turn (for example a gate question parked under AFK, or a block a lane reports), the agent tells you as soon as it verifies the blocker (for a lane's report, when it next reads that report), before resuming other work, in a one-line alert naming what is held, the evidence and what clears it, or that the fix is still being worked out. No background notification is scheduled. Open blockers, including questions asked but not yet answered, lead every check-in and status summary until closed, and a green CI run never hides one. An alert asks nothing and opens no gate, and there are no timers (workflow rules, Phase ends, "Blocker alerts"; README, Customize "Blocker alerts").
@@ -10,11 +10,12 @@ Each version lists what changed for you, the files it touched (a fork that edite
 - Turning off or replacing the keep-running default (README, Customize "Keep running") now keeps its two merge holds and its rule never to send feedback to a running reviewer.
 - A stop or pause of work from you that names no workstream covers all running work; disarming AFK is not one.
 - `/swarm`: a merge that fails because the head moved needs green CI and a fresh reviewer's PASS or PASS_WITH_NITS at the new head before any merge; an open feedback hold or goal-change void also blocks a merge until a fresh reviewer briefed with that feedback (for a goal-change void, with the change) returns PASS or PASS_WITH_NITS at the verified head, and is recorded in the Review log. The resume probe tells a running lane to continue and a paused lane that it stays paused, and a lane is re-spawned only where your host's `keep-running` row allows it.
-- Coordination contract, merge order: every PR needs a fresh review returning PASS or PASS_WITH_NITS at its new head after a conflict resolution and is merged with `--match-head-commit`.
+- Coordination contract, merge order: every PR needs a fresh review returning PASS or PASS_WITH_NITS at its new head after a conflict resolution and is merged with `--match-head-commit`. Its conflict-resolution steps (section 7) now say "merge" where they said "squash" or "squash-merge".
 - Check-in: a subagent running a check-in asks nothing and reports its open items; a parked gate question under AFK stays parked even when it is also an `owner-decision` issue.
 - Hosts, `keep-running` row: after you interrupt the main turn on Claude Code, the agent checks each background agent before acting; on Codex, a blocked child is never re-spawned in the worktree it may still be writing, and under AFK the agent does not end a turn only to wait for a child.
 - `afk` defines a re-plan as a revision of the plan; `/draft-plan` treats acceptance criteria beyond an experiment's work as a non-goal.
 - README: Quick start now names impeccable next to gstack, and Verify step V5 prints the install step, with its notes, for each missing optional dependency; the `dependencies` row in `skills/_shared/hosts.md` now gives impeccable's hook and telemetry notes for each tool and its both-tools form.
+- README: Quick start step 2 also says to read each dependency's notes before you install it, and Verify step V1 allows more than the kit's 6 agents when another tool adds its own, such as impeccable's `impeccable-*` agents.
 
 ### Fixed
 - README: a merge into main under a standing grant needs green CI and an independent PASS or PASS_WITH_NITS at the same commit.
@@ -28,7 +29,8 @@ Since `449c813` (v0.3.0): `rules/workflow.md`, `skills/_shared/coordination-cont
 Follow the v0.2.0 steps below for your host, then run README Verify. From v0.3.0:
 - No skill or agent was added or removed, and no agent file changed, so a symlinked install has nothing new to link. The rules and the `_shared`, `afk`, `check-in`, `draft-plan` and `swarm` skill folders changed: a copied install re-copies those skill folders (the rules load through the import line), and Codex replaces the kit block and re-copies them.
 - The kit block grows by 2300 bytes, so step 3's `wc -c ~/.codex/AGENTS.md` check leaves less room for your own lines.
-- To confirm: `grep -cF 'a paused lane, that it stays paused' ~/.claude/skills/swarm/SKILL.md` and `grep -cF 'A subagent running a check-in asks nothing' ~/.claude/skills/check-in/SKILL.md` (Codex: the same files under `~/.agents/skills/`) each print 1. Before this version, each prints 0.
+- Blocker alerts are a new listed default, so they apply once your rules are updated (Codex: once the kit block is replaced). To turn them off, put a line that names them in your global or a repo's instructions (README, Customize "Blocker alerts"); a held item then surfaces when its question is asked, as in v0.3.0. If your instructions turn off or replace the keep-running default, its two merge holds and its rule never to send feedback to a running reviewer now still apply.
+- To confirm: `grep -cF 'a paused lane, that it stays paused' ~/.claude/skills/swarm/SKILL.md` and `grep -cF 'A subagent running a check-in asks nothing' ~/.claude/skills/check-in/SKILL.md` (Codex: the same files under `~/.agents/skills/`) each print 1, and `grep -cF 'Blocker alerts (Phase ends' <kit>/rules/workflow.md` prints 1 (Codex: `codex debug prompt-input | grep -cF 'Blocker alerts (Phase ends'` prints 1 or more). Before this version, each prints 0.
 
 ## v0.3.0
 
