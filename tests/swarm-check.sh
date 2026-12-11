@@ -557,7 +557,7 @@ EOF
   - The regroup rubric (AFK mode, "a stated rubric").
   - "How updates and questions read", except its 12-character header cap (a host limit).
   - Continuing at a phase end (Phase ends); turned off, phase ends only report and open no gate.
-  - Keeping other work running on owner input (Phase ends, "Keep running"); turned off, that bullet does not apply, except its sentences on stale review verdicts, on never sending feedback to a running reviewer and on owner feedback holding a merge, which still apply.
+  - Keeping other work running on owner input (Phase ends, "Keep running"); turned off or replaced, that bullet does not apply, except its sentences on stale review verdicts, on never sending feedback to a running reviewer and on owner feedback holding a merge, which still apply.
   - These numbers, each replaced only by a finite positive value: the CI poll interval ("at most once a minute") and the CI pending timeout ("30 minutes") (swarm skill, Integration loop step 2); the review bounce cap ("two attempts", swarm skill); the queue row budget ("Row budget: 200 bytes", swarm skill); the silent-lane ping ("about 30 minutes", `_shared/coordination-contract.md` §5); plan review rounds ("up to 3 per approach", draft-plan skill, 8); check-in's fetch limit, closed-issue window and archive threshold ("limit 250", "14 days", "more than 200", check-in skill, Step 2).
 EOF
   has "$W" 'except its 12-character header cap (a host limit).'
@@ -993,7 +993,7 @@ t26() {
   { [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]; } || { echo "ORDER    CHANGELOG.md: ## Unreleased must precede ## v0.3.0"; fail=1; }
   s=$(awk '/^## /{f=($0=="## Unreleased")} f' "$CL" 2>/dev/null)
   for q in '### Changed' '### Fixed' '### Files touched' '### Upgrade' \
-    '- Turning off the keep-running default (README, Customize "Keep running") now keeps its two merge holds and its rule never to send feedback to a running reviewer.' \
+    '- Turning off or replacing the keep-running default (README, Customize "Keep running") now keeps its two merge holds and its rule never to send feedback to a running reviewer.' \
     '- Coordination contract, merge order: every PR needs a fresh review returning PASS or PASS_WITH_NITS at its new head after a conflict resolution and is merged with `--match-head-commit`.' \
     '- A stop or pause of work from you that names no workstream covers all running work; disarming AFK is not one.' \
     '- `/swarm`: a merge that fails because the head moved needs green CI and a fresh reviewer'"'"'s PASS or PASS_WITH_NITS at the new head before any merge; an open feedback hold or goal-change void also blocks a merge until a fresh reviewer briefed with that feedback (for a goal-change void, with the change) returns PASS or PASS_WITH_NITS at the verified head, and is recorded in the Review log.' \
@@ -1009,6 +1009,8 @@ t26() {
     printf '%s\n' "$s" | grep -qF -- "$q" || { echo "MISSING  CHANGELOG.md (## Unreleased): $q"; fail=1; }
   done
   printf '%s\n' "$s" | grep -qxF -- '- To confirm: `grep -cF '"'"'a paused lane, that it stays paused'"'"' ~/.claude/skills/swarm/SKILL.md` and `grep -cF '"'"'A subagent running a check-in asks nothing'"'"' ~/.claude/skills/check-in/SKILL.md` (Codex: the same files under `~/.agents/skills/`) each print 1. Before this version, each prints 0.' || { echo "MISSING  CHANGELOG.md (## Unreleased): the To confirm line"; fail=1; }
+  n=$(grep -cF -- 'a paused lane, that it stays paused' "$D/skills/swarm/SKILL.md" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    skills/swarm/SKILL.md: Unreleased check phrase x${n:-0}, expected 1"; fail=1; }
+  n=$(grep -cF -- 'A subagent running a check-in asks nothing' "$D/skills/check-in/SKILL.md" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    skills/check-in/SKILL.md: Unreleased check phrase x${n:-0}, expected 1"; fail=1; }
   n=$(( $(wc -c < "$W") - 24809 )); [ "$n" = 0 ] || printf '%s\n' "$s" | grep -qF -- "- The kit block grows by $n bytes," || { echo "MISSING  CHANGELOG.md (## Unreleased): The kit block grows by $n bytes"; fail=1; }
   f=$(printf '%s\n' "$s" | grep -F -- 'Since `449c813` (v0.3.0):')
   for q in rules/workflow.md skills/_shared/coordination-contract.md skills/_shared/hosts.md skills/afk/SKILL.md skills/check-in/SKILL.md skills/draft-plan/SKILL.md skills/swarm/SKILL.md tests/swarm-check.sh README.md CHANGELOG.md; do
@@ -1034,9 +1036,11 @@ t27() {
     printf '%s\n' "$B" | grep -qF -- "$s" || { echo "MISSING  rules/workflow.md (Keep running): $s"; fail=1; }
   done
   for s in 'is the one exception.' 'A review verdict given before a change'; do printf '%s\n' "$B" | grep -qF -- "$s" && { echo "PRESENT  rules/workflow.md (Keep running): $s"; fail=1; }; done
+  hasnt "$W" '§5) is the one exception.'
+  hasnt "$W" 'A review verdict given before a change'
   n=$(grep -cF -- 'Owner feedback on a workstream holds its merge until' "$W" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    rules/workflow.md: feedback-hold sentence x${n:-0}, expected 1"; fail=1; }
   n=$(grep -cF -- "$MSG" "$W" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    rules/workflow.md: continue sentence x${n:-0}, expected 1"; fail=1; }
-  awk '/^- \*\*Defaults\.\*\*/{f=1;next} /^- \*\*Not defaults\.\*\*/{f=0} f' "$W" 2>/dev/null | grep -qxF -- '  - Keeping other work running on owner input (Phase ends, "Keep running"); turned off, that bullet does not apply, except its sentences on stale review verdicts, on never sending feedback to a running reviewer and on owner feedback holding a merge, which still apply.' || { echo "MISSING  rules/workflow.md (Defaults): Keep running entry"; fail=1; }
+  awk '/^- \*\*Defaults\.\*\*/{f=1;next} /^- \*\*Not defaults\.\*\*/{f=0} f' "$W" 2>/dev/null | grep -qxF -- '  - Keeping other work running on owner input (Phase ends, "Keep running"); turned off or replaced, that bullet does not apply, except its sentences on stale review verdicts, on never sending feedback to a running reviewer and on owner feedback holding a merge, which still apply.' || { echo "MISSING  rules/workflow.md (Defaults): Keep running entry"; fail=1; }
   n=$(grep -c '^| keep-running |' "$H" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    skills/_shared/hosts.md: keep-running row x${n:-0}, expected 1"; fail=1; }
   row=$(grep '^| keep-running |' "$H" 2>/dev/null)
   c=$(printf '%s\n' "$row" | awk -F'|' '{print $3}')
@@ -1057,7 +1061,7 @@ t27() {
   has "$M" 'and a verdict from a reviewer briefed before a change to that workstream'"'"'s goal or plan no longer counts toward a merge.'
   hasnt "$M" 'It changes no invariant, gate, consent rule or lane cap'
   has "$M" 'Only a workstream that conflicts with the new work pauses or is re-briefed, and your stop or pause always wins.'
-  has "$M" 'Turning it off keeps its two merge holds and its rule never to send feedback to a running reviewer.'
+  has "$M" 'Turning it off or replacing it keeps its two merge holds and its rule never to send feedback to a running reviewer.'
   n=$(grep -cx -- '## v0.3.0' "$CL" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    CHANGELOG.md: '## v0.3.0' x${n:-0}, expected 1"; fail=1; }
   a=$(grep -nx -- '## v0.3.0' "$CL" 2>/dev/null | cut -d: -f1); b=$(grep -nx -- '## v0.2.0' "$CL" 2>/dev/null | cut -d: -f1)
   { [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]; } || { echo "ORDER    CHANGELOG.md: ## v0.3.0 must precede ## v0.2.0"; fail=1; }
