@@ -307,7 +307,15 @@ t13() {
   has "$W" '**What it grants, without a fresh per-action confirmation.**'
   has "$S" 'Merge authorization is standing per workstream, with named categories always gated.'
   has "$W" '- Merge a PR with `gh pr merge <n> --merge --match-head-commit <sha>` (no `--delete-branch`; `<sha>` is the SHA below) once BOTH'
-  has "$S" 'Each merge passes `--match-head-commit <sha>` to `gh pr merge`, with `<sha>` the verified head SHA the reviewer ruled on'
+  has "$S" 'Each merge passes `--match-head-commit <sha>` to `gh pr merge`, with `<sha>` the full verified head SHA (`headRefOid`) the reviewer ruled on'
+  has "$S" 'After such a failure, the new head needs green CI and a fresh reviewer'"'"'s PASS or PASS_WITH_NITS at that SHA (Integration loop, step 2) before any merge.'
+  has "$S" 'An open feedback hold or goal-change void (workflow rules, Phase ends, "Keep running") also blocks the merge: record it in the Review log'"'"'s Outcome as `hold open: <ref>` until a fresh reviewer briefed with that feedback returns PASS or PASS_WITH_NITS (for a goal-change void, one briefed with the change) at the verified head SHA; the owner'"'"'s word, given after that feedback, to merge that PR as is lifts only a feedback hold.'
+  has "$S" 're-asking — re-asking per batch would reintroduce exactly the cycle latency `/swarm`'
+  has "$S" 'exists to remove, since rolling waves make merges continuous rather than batched.'
+  has "$S" 'a queue row, re-spawn once (where the host'"'"'s `keep-running` row allows it, `../_shared/hosts.md`), then escalate.'
+  has "$S" '`message-live-subagent` before acting on any row (to a running lane it says "Continue your current work; do not wrap up early."; to a paused lane, that it stays paused).'
+  has "$C" 'push to the PR branch → verify the new head → wait for CI → a fresh review returning PASS or PASS_WITH_NITS at that head → merge with `--match-head-commit <sha>` (that head).'
+  hasnt "$C" 'squash'
   has "$W" 'A build yes confirms what Phase ends (Gates) lists for it, and nothing more.'
   n=$(awk '/^## Consent$/{f=1} /^## AFK mode$/{f=0} f' "$W" | wc -l)
   [ "$n" -le 6 ] || { echo "TOOLONG  rules/workflow.md: Consent block is $n lines (>6)"; fail=1; }
@@ -450,12 +458,17 @@ t18() {
   has "$O" 'If your Linear plan limits teams or issues, check them first'
   has "$O" 'each with its description from the Labels table'
   has "$S" 'If the workspace'"'"'s Linear plan caps issues, that cap is shared by every team in it.'
-  has "$S" 'Every check-in run (Steps 0-7) ends with this step. Call `ask-owner` (../_shared/hosts.md) once per batch, up to the host'"'"'s cap, until every open item has been asked;'
-  has "$S" 'where the host ends the turn per batch (hosts.md Rules), continue on the owner'"'"'s next message.'
-  has "$S" 'A question asked outside `ask-owner` (its Fallback form counts), or a check-in that ends with open items and no `ask-owner` call (except a parked gate question under AFK, below), does not count.'
-  has "$S" 'Under AFK, a parked gate question is listed, and asked only as the workflow rules'"'"' "Under AFK" (Phase ends) allows.'
-  has "$S" 'every blocker (a failed or pending merge gate, a review FAIL past its bounce cap, a parked gate question such as a build or merge go, a missing tool or access)'
-  has "$S" 'With no open items, say "Nothing needs your input." in one line.'
+  local sec x
+  sec=$(awk '/^## /{f=($0=="## Step 7: interview")} f' "$S")
+  for x in 'Every check-in run (Steps 0-7) ends with this step. Call `ask-owner` (../_shared/hosts.md) once per batch, up to the host'"'"'s cap, until every open item has been asked;' \
+    'where the host ends the turn per batch (hosts.md Rules), continue on the owner'"'"'s next message.' \
+    'A subagent running a check-in asks nothing (workflow rules, Phase ends, "Who asks"): it ends with the open items in its report, and the integrator asks them.' \
+    'A question asked outside `ask-owner` (its Fallback form counts), or a check-in that ends with open items and no `ask-owner` call (except a parked gate question under AFK, below), does not count.' \
+    'Under AFK, a parked gate question is listed, and asked only as the workflow rules'"'"' "Under AFK" (Phase ends) allows. This holds even when the item is also an `owner-decision` issue.' \
+    'every blocker (a failed or pending merge gate, a review FAIL past its bounce cap, a parked gate question such as a build or merge go, a missing tool or access)' \
+    'With no open items, say "Nothing needs your input." in one line.'; do
+    printf '%s\n' "$sec" | grep -qF -- "$x" || { echo "MISSING  skills/check-in/SKILL.md (## Step 7): $x"; fail=1; }
+  done
   has "$S" 'blocker, and pending decision (Step 7): one question per item'
   for e in 'delivery=(group, single-select)' 'planned=delivery' 'building=delivery' 'on-dev=delivery' 'dev-qa-passed=delivery' 'main-held=delivery' 'released=delivery' 'paused=(none)' 'owner-decision=(none)' 'chain=(group, single-select)' 'chain-1=chain' 'chain-2=chain' 'chain-3=chain' 'chain-4=chain' 'chain-5=chain'; do
     l=${e%%=*}; p=${e#*=}
@@ -544,7 +557,7 @@ EOF
   - The regroup rubric (AFK mode, "a stated rubric").
   - "How updates and questions read", except its 12-character header cap (a host limit).
   - Continuing at a phase end (Phase ends); turned off, phase ends only report and open no gate.
-  - Keeping other work running on owner input (Phase ends, "Keep running"); turned off, that bullet does not apply.
+  - Keeping other work running on owner input (Phase ends, "Keep running"); turned off, that bullet does not apply, except its sentences on stale review verdicts, on never sending feedback to a running reviewer and on owner feedback holding a merge, which still apply.
   - These numbers, each replaced only by a finite positive value: the CI poll interval ("at most once a minute") and the CI pending timeout ("30 minutes") (swarm skill, Integration loop step 2); the review bounce cap ("two attempts", swarm skill); the queue row budget ("Row budget: 200 bytes", swarm skill); the silent-lane ping ("about 30 minutes", `_shared/coordination-contract.md` §5); plan review rounds ("up to 3 per approach", draft-plan skill, 8); check-in's fetch limit, closed-issue window and archive threshold ("limit 250", "14 days", "more than 200", check-in skill, Step 2).
 EOF
   has "$W" 'except its 12-character header cap (a host limit).'
@@ -771,7 +784,7 @@ t23() {
   has "$I/SKILL.md" 'Never re-ask what its Guardrails, Decision register or Log settle.'
   has "$DPS" '(with no milestone named, ask which one); with a validation milestone named alone, ask which product milestone it serves'
   has "$DPS" "the go on any validation milestone that the product milestone depends on or tests is a precondition, not acceptance, and a validation milestone's thresholds are never build acceptance"
-  has "$DPS" 'a product milestone handed off from a validation milestone'"'"'s go is planned only to the work that experiment needs, and anything wider is a non-goal;'
+  has "$DPS" 'a product milestone handed off from a validation milestone'"'"'s go is planned only to the work that experiment needs, and anything wider is a non-goal, including acceptance criteria beyond that work;'
   has "$DPS" 'the milestone'"'"'s experience rules and success-measure definitions and instrumentation read the same way (Agreed: requirements; Proposed: unknowns; verified current behaviour: facts to re-check)'
   has "$DPS" 'an Agreed one without a current Decision register row quoting the founder with a date counts as Proposed'
   has "$DPS" 'success-measure baselines and targets are context, never build acceptance'
@@ -810,7 +823,7 @@ t23() {
 }
 
 t24() {
-  local M="$D/README.md" sec q n x c
+  local M="$D/README.md" sec q n x c r rows
   nofile "$M" 'What you get' && return 0
   for x in '## What you get' '## Quick start'; do
     n=$(grep -cx -- "$x" "$M"); [ "$n" = 1 ] || { echo "COUNT    README.md: '$x' x$n, expected 1"; fail=1; }
@@ -818,18 +831,25 @@ t24() {
   awk '/^## What you get$/{w=NR} /^## Quick start$/{q=NR} /^## How it works$/{h=NR} END{exit !(w && q && h && w<h && q<h)}' "$M" \
     || { echo "ORDER    README.md: What you get and Quick start must come before How it works"; fail=1; }
   sec=$(awk '/^## /{f=($0=="## What you get")} f' "$M")
+  rows=$(printf '%s\n' "$sec" | sed -n 's/^|[[:space:]]*`\([^`]*\)`[[:space:]]*|.*/\1/p')
   for x in "$D"/skills/*/ "$D"/agents/*.md; do
     n=$(basename "$x" .md); [ "$n" = _shared ] && continue
-    printf '%s\n' "$sec" | grep -qE "^\| \`$n\` \|" || { echo "MISSING  README.md: What you get row for \`$n\`"; fail=1; }
+    c=$(printf '%s\n' "$rows" | grep -cxF -- "$n"); [ "$c" = 0 ] && { echo "MISSING  README.md: What you get row for \`$n\`"; fail=1; continue; }
+    r=$(printf '%s\n' "$sec" | grep -E "^\|[[:space:]]*\`$n\`[[:space:]]*\|")
+    if [ -f "$x" ]; then
+      printf '%s\n' "$r" | grep -qE '^\|[^|]*\|[[:space:]]*\(agent\) ' || { echo "MISSING  README.md: What you get row \`$n\` (an agent) must start with (agent)"; fail=1; }
+    else
+      printf '%s\n' "$r" | grep -qF '(agent)' && { echo "PRESENT  README.md: What you get row \`$n\` (a skill) is marked (agent)"; fail=1; }
+    fi
   done
-  for n in $(printf '%s\n' "$sec" | sed -n 's/^| `\([^`]*\)` |.*/\1/p' | sort -u); do
-    [ -d "$D/skills/$n" ] || [ -f "$D/agents/$n.md" ] || { echo "STALE    README.md: What you get row \`$n\` has no skills/$n/ or agents/$n.md"; fail=1; }
-    c=$(printf '%s\n' "$sec" | grep -cE "^\| \`$n\` \|"); [ "$c" = 1 ] || { echo "COUNT    README.md: What you get row \`$n\` x$c, expected 1"; fail=1; }
-  done
-  for x in '| `afk` | you step away and let routine work continue, including merging a PR into main once CI is green and an independent reviewer passed it |' 'Rows marked (agent) are dispatched by the skills or your main session, not run by hand.'; do
+  while IFS= read -r n; do
+    { [ -n "$n" ] && { [ -f "$D/skills/$n/SKILL.md" ] || [ -f "$D/agents/$n.md" ]; }; } || { echo "STALE    README.md: What you get row \`$n\` has no skills/$n/SKILL.md or agents/$n.md"; fail=1; }
+    c=$(printf '%s\n' "$rows" | grep -cxF -- "$n"); [ "$c" = 1 ] || { echo "COUNT    README.md: What you get row \`$n\` x$c, expected 1"; fail=1; }
+  done < <(printf '%s\n' "$rows" | sort -u)
+  for x in '| `afk` | you step away and let routine work continue, including merging a PR into main once CI is green and an independent reviewer passed it, both at the same commit |' 'Rows marked (agent) are dispatched by the skills or your main session, not run by hand.'; do
     printf '%s\n' "$sec" | grep -qxF -- "$x" || { echo "MISSING  README.md (What you get): $x"; fail=1; }
   done
-  has "$M" 'a merge into main needs your consent or a standing grant with green CI and an independent PASS or PASS_WITH_NITS.'
+  n=$(grep -cxF -- '- **You keep the risky calls.** Pushes to main, deploys and anything irreversible stay with you, and a merge into main needs your consent or a standing grant with green CI and an independent PASS or PASS_WITH_NITS at the same commit.' "$M"); [ "$n" = 1 ] || { echo "COUNT    README.md: You keep the risky calls line x$n, expected 1 (whole line)"; fail=1; }
   q=$(awk '/^## /{f=($0=="## Quick start")} f' "$M")
   for x in '(#dependencies)' '(#place-the-kit)' '(#verify)'; do printf '%s\n' "$q" | grep -qF -- "$x" || { echo "MISSING  README.md: Quick start link $x"; fail=1; }; done
   for x in '## Dependencies' '## Place the kit' '## Verify'; do grep -qx -- "$x" "$M" || { echo "MISSING  README.md: heading $x"; fail=1; }; done
@@ -860,7 +880,7 @@ t25() {
   has "$I" 'pending founder actions; ask it per the workflow rules'"'"' Phase ends.'
   has "$S" '7. **Escalate only real forks.** At a gate, a blocker or a workstream'"'"'s last merge, ask per the workflow rules'"'"' "Phase ends".'
   grep -E '^\| stop \|' "$C" 2>/dev/null | grep -qF -- 'owner pauses the session, planning starts on a queued workstream,' || { echo "MISSING  skills/check-in/SKILL.md (| stop | row): owner pauses the session, planning starts on a queued workstream,"; fail=1; }
-  has "$D/skills/afk/SKILL.md" 'matches it exactly, no re-plan since it was given changed that action, and that grant'"'"'s own conditions hold at action time'
+  has "$D/skills/afk/SKILL.md" 'matches it exactly, no re-plan (a revision of the plan) since it was given changed that action, and that grant'"'"'s own conditions hold at action time'
 }
 
 t26() {
@@ -944,8 +964,13 @@ t26() {
     'No skill or agent was added or removed, and no agent file changed, so a symlinked install has nothing new to link.' \
     'The rules and the `_shared`, `afk`, `check-in`, `draft-plan`, `ideate` and `swarm` skill folders changed:' \
     'The kit block is 24809 bytes at v0.3.0, 2468 more than at v0.2.0,' \
-    'To confirm v0.3.0: `grep -cF '"'"'stop no other running work'"'"' <kit>/rules/workflow.md` prints 1' \
-    '`grep -c '"'"'Every check-in run'"'"' ~/.claude/skills/check-in/SKILL.md` (Codex: `~/.agents/skills/check-in/SKILL.md`) prints 1. Before v0.3.0, each prints 0.'; do
+    'To confirm v0.3.0: `grep -cF '"'"'stop no other running work'"'"' <kit>/rules/workflow.md` prints 1 (Codex: `codex debug prompt-input | grep -cF '"'"'stop no other running work'"'"'` prints 1 or more),' \
+    '`grep -c '"'"'Every check-in run'"'"' ~/.claude/skills/check-in/SKILL.md` (Codex: `~/.agents/skills/check-in/SKILL.md`) prints 1, as does `grep -cF '"'"'fails to merge instead of landing unreviewed'"'"' ~/.claude/skills/swarm/SKILL.md` (Codex: `~/.agents/skills/swarm/SKILL.md`). Before v0.3.0, each prints 0.' \
+    '- V6 passes on any install from v0.2.0 on.' \
+    'so step 3'"'"'s `wc -c ~/.codex/AGENTS.md` check leaves less room for your own lines.' \
+    'a copied install re-copies those skill folders (the rules load through the import line), and Codex replaces the kit block and re-copies them.' \
+    '(the silent-lane check and `/swarm`'"'"'s resume probe stay)' \
+    'The AFK grant for merges into a `dev` integration branch does not pin a commit.'; do
     printf '%s\n' "$s" | grep -qF -- "$q" || { echo "MISSING  CHANGELOG.md (## v0.3.0): $q"; fail=1; }
   done
   f=$(printf '%s\n' "$s" | grep -F -- 'Since `a00a60b` (v0.2.0):')
@@ -955,6 +980,41 @@ t26() {
   n=$(printf '%s\n' "$f" | grep -o '`[^`]*`' | grep -c .); [ "$n" = 12 ] || { echo "COUNT    CHANGELOG.md (## v0.3.0, Files touched): backticked names x$n, expected 12"; fail=1; }
   n=$(grep -cF -- 'stop no other running work' "$W" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    rules/workflow.md: v0.3.0 check phrase x${n:-0}, expected 1"; fail=1; }
   n=$(grep -c -- 'Every check-in run' "$D/skills/check-in/SKILL.md" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    skills/check-in/SKILL.md: v0.3.0 check phrase x${n:-0}, expected 1"; fail=1; }
+  n=$(grep -cF -- 'fails to merge instead of landing unreviewed' "$D/skills/swarm/SKILL.md" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    skills/swarm/SKILL.md: v0.3.0 check phrase x${n:-0}, expected 1"; fail=1; }
+  sec=$(awk '/^## /{f=($0=="## v0.2.0")} f' "$CL" 2>/dev/null)
+  for q in 'a build yes now also covers its lane'"'"'s commits in its worktree, ordinary pushes of its own branch and opening its PR' \
+    'replace only the kit block (from its first line, `Kit files:`, to the end of the file) with `<kit>/rules/workflow.md`; keep your own lines above it.'; do
+    printf '%s\n' "$sec" | grep -qF -- "$q" || { echo "MISSING  CHANGELOG.md (## v0.2.0): $q"; fail=1; }
+  done
+  hasnt "$CL" 'commits, branch pushes and PR'
+  has "$M" 'if you copied instead, re-copy the skills and agents after each update.'
+  n=$(grep -cx -- '## Unreleased' "$CL" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    CHANGELOG.md: '## Unreleased' x${n:-0}, expected 1"; fail=1; }
+  a=$(grep -nx -- '## Unreleased' "$CL" 2>/dev/null | head -1 | cut -d: -f1); b=$(grep -nx -- '## v0.3.0' "$CL" 2>/dev/null | head -1 | cut -d: -f1)
+  { [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]; } || { echo "ORDER    CHANGELOG.md: ## Unreleased must precede ## v0.3.0"; fail=1; }
+  s=$(awk '/^## /{f=($0=="## Unreleased")} f' "$CL" 2>/dev/null)
+  for q in '### Changed' '### Fixed' '### Files touched' '### Upgrade' \
+    '- Turning off the keep-running default (README, Customize "Keep running") now keeps its two merge holds and its rule never to send feedback to a running reviewer.' \
+    '- Coordination contract, merge order: every PR needs a fresh review returning PASS or PASS_WITH_NITS at its new head after a conflict resolution and is merged with `--match-head-commit`.' \
+    '- A stop or pause of work from you that names no workstream covers all running work; disarming AFK is not one.' \
+    '- `/swarm`: a merge that fails because the head moved needs green CI and a fresh reviewer'"'"'s PASS or PASS_WITH_NITS at the new head before any merge; an open feedback hold or goal-change void also blocks a merge until a fresh reviewer briefed with that feedback (for a goal-change void, with the change) returns PASS or PASS_WITH_NITS at the verified head, and is recorded in the Review log.' \
+    '- Check-in: a subagent running a check-in asks nothing and reports its open items; a parked gate question under AFK stays parked even when it is also an `owner-decision` issue.' \
+    '- Hosts, `keep-running` row: after you interrupt the main turn on Claude Code, the agent checks each background agent before acting; on Codex, a blocked child is never re-spawned in the worktree it may still be writing, and under AFK the agent does not end a turn only to wait for a child.' \
+    '- `afk` defines a re-plan as a revision of the plan; `/draft-plan` treats acceptance criteria beyond an experiment'"'"'s work as a non-goal.' \
+    'The resume probe tells a running lane to continue and a paused lane that it stays paused, and a lane is re-spawned only where your host'"'"'s `keep-running` row allows it.' \
+    '- README: a merge into main under a standing grant needs green CI and an independent PASS or PASS_WITH_NITS at the same commit.' \
+    '- No skill or agent was added or removed, and no agent file changed, so a symlinked install has nothing new to link. The rules and the `_shared`, `afk`, `check-in`, `draft-plan` and `swarm` skill folders changed: a copied install re-copies those skill folders (the rules load through the import line), and Codex replaces the kit block and re-copies them.' \
+    'The v0.3.0 tag and its release notes keep the original text.' \
+    'Since `449c813` (v0.3.0):' \
+    'Before this version, each prints 0.'; do
+    printf '%s\n' "$s" | grep -qF -- "$q" || { echo "MISSING  CHANGELOG.md (## Unreleased): $q"; fail=1; }
+  done
+  printf '%s\n' "$s" | grep -qxF -- '- To confirm: `grep -cF '"'"'a paused lane, that it stays paused'"'"' ~/.claude/skills/swarm/SKILL.md` and `grep -cF '"'"'A subagent running a check-in asks nothing'"'"' ~/.claude/skills/check-in/SKILL.md` (Codex: the same files under `~/.agents/skills/`) each print 1. Before this version, each prints 0.' || { echo "MISSING  CHANGELOG.md (## Unreleased): the To confirm line"; fail=1; }
+  n=$(( $(wc -c < "$W") - 24809 )); [ "$n" = 0 ] || printf '%s\n' "$s" | grep -qF -- "- The kit block grows by $n bytes," || { echo "MISSING  CHANGELOG.md (## Unreleased): The kit block grows by $n bytes"; fail=1; }
+  f=$(printf '%s\n' "$s" | grep -F -- 'Since `449c813` (v0.3.0):')
+  for q in rules/workflow.md skills/_shared/coordination-contract.md skills/_shared/hosts.md skills/afk/SKILL.md skills/check-in/SKILL.md skills/draft-plan/SKILL.md skills/swarm/SKILL.md tests/swarm-check.sh README.md CHANGELOG.md; do
+    printf '%s\n' "$f" | grep -qF -- "\`$q\`" || { echo "MISSING  CHANGELOG.md (## Unreleased, Files touched): $q"; fail=1; }
+  done
+  n=$(printf '%s\n' "$f" | grep -o '`[^`]*`' | grep -c .); [ "$n" = 11 ] || { echo "COUNT    CHANGELOG.md (## Unreleased, Files touched): backticked names x$n, expected 11"; fail=1; }
 }
 
 t27() {
@@ -970,27 +1030,26 @@ t27() {
     'then pause or re-brief only that workstream and say which and why in one line. A review verdict from a reviewer briefed before a change to that workstream'"'"'s goal or plan no longer counts toward a merge, even if it arrives after the change; a fresh reviewer, briefed with the new goal or plan, rules again at the verified head SHA.' \
     'Send running agents no status pings: read their output, branch or the store instead; the silent-lane ping (`_shared/coordination-contract.md` §5) and `/swarm`'"'"'s resume probe of an agent ID, which carries no feedback, are the only exceptions.' \
     "$MSG" \
-    'This starts nothing without the go it already needs and raises no cap; the owner'"'"'s stop or pause always wins.'; do
+    'This starts nothing without the go it already needs and raises no cap; the owner'"'"'s stop or pause always wins, and a stop or pause of work that names no workstream covers all running work (disarming AFK is not one).'; do
     printf '%s\n' "$B" | grep -qF -- "$s" || { echo "MISSING  rules/workflow.md (Keep running): $s"; fail=1; }
   done
-  hasnt "$W" 'is the one exception.'
-  hasnt "$W" 'A review verdict given before a change'
+  for s in 'is the one exception.' 'A review verdict given before a change'; do printf '%s\n' "$B" | grep -qF -- "$s" && { echo "PRESENT  rules/workflow.md (Keep running): $s"; fail=1; }; done
   n=$(grep -cF -- 'Owner feedback on a workstream holds its merge until' "$W" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    rules/workflow.md: feedback-hold sentence x${n:-0}, expected 1"; fail=1; }
   n=$(grep -cF -- "$MSG" "$W" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    rules/workflow.md: continue sentence x${n:-0}, expected 1"; fail=1; }
-  awk '/^- \*\*Defaults\.\*\*/{f=1;next} /^- \*\*Not defaults\.\*\*/{f=0} f' "$W" 2>/dev/null | grep -qxF -- '  - Keeping other work running on owner input (Phase ends, "Keep running"); turned off, that bullet does not apply.' || { echo "MISSING  rules/workflow.md (Defaults): Keep running entry"; fail=1; }
+  awk '/^- \*\*Defaults\.\*\*/{f=1;next} /^- \*\*Not defaults\.\*\*/{f=0} f' "$W" 2>/dev/null | grep -qxF -- '  - Keeping other work running on owner input (Phase ends, "Keep running"); turned off, that bullet does not apply, except its sentences on stale review verdicts, on never sending feedback to a running reviewer and on owner feedback holding a merge, which still apply.' || { echo "MISSING  rules/workflow.md (Defaults): Keep running entry"; fail=1; }
   n=$(grep -c '^| keep-running |' "$H" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    skills/_shared/hosts.md: keep-running row x${n:-0}, expected 1"; fail=1; }
   row=$(grep '^| keep-running |' "$H" 2>/dev/null)
   c=$(printf '%s\n' "$row" | awk -F'|' '{print $3}')
-  for s in 'keep running across turns' 'message-live-subagent' 'Not claimed:'; do printf '%s\n' "$c" | grep -qF -- "$s" || { echo "MISSING  skills/_shared/hosts.md (keep-running, Claude): $s"; fail=1; }; done
+  for s in 'keep running across turns' 'message-live-subagent' 'Not claimed:' 'so after one, check each one'"'"'s output or branch, and record any that stopped in the plan or coordination doc, before acting on the new input.'; do printf '%s\n' "$c" | grep -qF -- "$s" || { echo "MISSING  skills/_shared/hosts.md (keep-running, Claude): $s"; fail=1; }; done
   c=$(printf '%s\n' "$row" | awk -F'|' '{print $4}')
-  for s in 'Live-tested on codex-cli 0.174.0 with app-server 0.175.0 (2026-12-10, `codex exec --remote`):' 'kept running after the parent'"'"'s turn ended' 'its result did not reach the parent'"'"'s next turn on its own' 'From source only, not live-tested:' 'leaves its children running' 'record each running child' 'never re-spawn a child that may still be running' 're-spawn it only on the owner'"'"'s go once it is reported blocked.' 'Re-verify this row after any Codex upgrade.'; do printf '%s\n' "$c" | grep -qF -- "$s" || { echo "MISSING  skills/_shared/hosts.md (keep-running, Codex): $s"; fail=1; }; done
-  printf '%s\n' "$c" | grep -qE -- '(^| )Verified on' && { echo "PRESENT  skills/_shared/hosts.md (keep-running, Codex): a verified claim"; fail=1; }
+  for s in 'Live-tested on codex-cli 0.174.0 with app-server 0.175.0 (2026-12-10, `codex exec --remote`):' 'kept running after the parent'"'"'s turn ended' 'its result did not reach the parent'"'"'s next turn on its own' 'From source only, not live-tested:' 'leaves its children running' 'record each running child' 'never re-spawn a child that may still be running' 're-spawn it only on the owner'"'"'s go once it is reported blocked, and never in the worktree it may still be writing.' 'read each child'"'"'s report, branch or doc row before acting on the new input' 'treat one whose state cannot be read as a silent lane (`coordination-contract.md` §5)' 'Under AFK, do not end a turn only to wait for a child: its finish does not wake the parent, so the work would stall until the owner'"'"'s next message.' 'Re-verify this row after any Codex upgrade.'; do printf '%s\n' "$c" | grep -qF -- "$s" || { echo "MISSING  skills/_shared/hosts.md (keep-running, Codex): $s"; fail=1; }; done
+  printf '%s\n' "$c" | grep -qiE -- '(^| )Verified on' && { echo "PRESENT  skills/_shared/hosts.md (keep-running, Codex): a verified claim"; fail=1; }
   has "$CL" '- Codex: a spawned agent keeps running after the main turn ends (tested live on codex-cli 0.174.0), but its result does not reach the next turn on its own, so the agent records each running agent before it ends a turn and reads them on the next (`skills/_shared/hosts.md`, `keep-running` row).'
   hasnt "$CL" 'Codex: whether a spawned agent keeps running after the main turn ends is not yet verified'
   has "$M" 'On Codex, a spawned agent keeps running after a turn ends (tested live on codex-cli 0.174.0), but its result does not reach the next turn on its own (`skills/_shared/hosts.md`, `keep-running` row).'
   hasnt "$M" 'whether spawned agents keep running after a turn ends is not yet verified'
   c=$(printf '%s\n' "$row" | awk -F'|' '{print $5}')
-  printf '%s\n' "$c" | grep -qF -- 'say which lane is paused' || { echo "MISSING  skills/_shared/hosts.md (keep-running, Fallback): say which lane is paused"; fail=1; }
+  for s in 'say which lane is paused' 'push the current lane'"'"'s work in progress to its branch (`coordination-contract.md` §5)'; do printf '%s\n' "$c" | grep -qF -- "$s" || { echo "MISSING  skills/_shared/hosts.md (keep-running, Fallback): $s"; fail=1; }; done
   has "$H" 'Feature flags re-checked on codex-cli 0.174.0 (2026-12-10): unchanged; tool schemas not re-checked there.'
   has "$M" '- **Keep running.** Keeping other work running when you give feedback or start a new task (workflow rules, Phase ends, "Keep running") is a listed default in "Defaults and invariants".'
   has "$M" 'It changes no invariant, consent rule, concurrent-lane cap or AFK grant, and starts no work without the go it already needs.'
@@ -998,6 +1057,7 @@ t27() {
   has "$M" 'and a verdict from a reviewer briefed before a change to that workstream'"'"'s goal or plan no longer counts toward a merge.'
   hasnt "$M" 'It changes no invariant, gate, consent rule or lane cap'
   has "$M" 'Only a workstream that conflicts with the new work pauses or is re-briefed, and your stop or pause always wins.'
+  has "$M" 'Turning it off keeps its two merge holds and its rule never to send feedback to a running reviewer.'
   n=$(grep -cx -- '## v0.3.0' "$CL" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    CHANGELOG.md: '## v0.3.0' x${n:-0}, expected 1"; fail=1; }
   a=$(grep -nx -- '## v0.3.0' "$CL" 2>/dev/null | cut -d: -f1); b=$(grep -nx -- '## v0.2.0' "$CL" 2>/dev/null | cut -d: -f1)
   { [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]; } || { echo "ORDER    CHANGELOG.md: ## v0.3.0 must precede ## v0.2.0"; fail=1; }
