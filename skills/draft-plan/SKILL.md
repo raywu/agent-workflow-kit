@@ -54,7 +54,7 @@ The mock round is a default that the owner's global or the repo's own instructio
 1 Build an interactive mock of the changed flow. List what this mock can't show (real data, persistence,
   device APIs, timing, gestures the host drops). Publish with `publish-mock` only if no interaction the plan
   depends on is on that list; otherwise use a noindex served preview route in the repo (deploying it is a
-  gate: ask first). A local file or temp path is never the mock: the owner reviews only a URL that opens on
+  gate: ask first, unless the preview grant covers that update: `../_shared/hosts.md`, Rules, "Preview grant"). A local file or temp path is never the mock: the owner reviews only a URL that opens on
   the device they review on (default: their phone).
   Extending an existing surface: before building, record the incumbent (commit SHA and served route), its real
   entry point, visual patterns, state owner and interaction hooks, each with a source anchor; say what the change

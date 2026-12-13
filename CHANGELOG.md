@@ -2,6 +2,12 @@
 
 Each version lists what changed for you, the files it touched (a fork that edited them should expect merge conflicts there) and how to upgrade. `<kit>` is the path of your checkout; the install paths are README "Place the kit".
 
+## Unreleased
+
+### Changed
+- Preview grant: a third standing grant, next to AFK's grants and `/swarm`'s merge authorization, lets the agent update one existing owner-only preview that uses synthetic data, named in a `preview-grant:` line you write or approve, without asking each time. It first proves the target, the audience, the data and the credentials (and, for a repo line, your recorded go on its exact text), deploys only a commit whose checks passed, then confirms the served revision and that anonymous access is denied, and sends you the link. A stop is recorded in the workstream store of the repo the line names (a reserved `<repo>#preview-grant` issue in Linear, a top-of-file line in docs/workstreams.md; check-in skill, "Store") and holds until you re-approve the line in your own words. Your line is your confirmation for those updates, even where your own instructions ask before every deploy, and ideation's publish gate accepts it too. A new site, a wider audience, public or production deploys, real data, other credentials, destructive actions and platform approvals still ask you; the grant never approves content and never marks your review done (workflow rules, Consent; `skills/_shared/hosts.md`, Rules, "Preview grant"; README, Customize "Preview grant").
+- A PR that adds, edits or removes a `preview-grant:` line, or edits a standing grant's text, is never merged under any standing merge grant (AFK's or `/swarm`'s): you approve it with the exact text shown.
+
 ## v0.4.0
 
 ### Changed
