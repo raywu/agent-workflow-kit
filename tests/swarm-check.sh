@@ -432,7 +432,7 @@ t17() {
   for x in 'impeccable (UI work): `npx impeccable install --scope=global --providers=claude`. It offers a design hook that goes into `~/.claude/settings.json` (mind this if you sync that file). Telemetry is on by default; `npx impeccable telemetry off` turns it off.'; do
     printf '%s\n' "$dc" | grep -qF -- "$x" || { echo "MISSING  skills/_shared/hosts.md (dependencies, Claude cell): $x"; fail=1; }
   done
-  for x in 'impeccable (UI work): `npx impeccable install --scope=global --providers=codex`, then approve its hooks in `/hooks`. Both tools: use `--providers=claude,codex` instead, with each tool'"'"'s notes. Telemetry is on by default; `npx impeccable telemetry off` turns it off.'; do
+  for x in 'impeccable (UI work): `npx impeccable install --scope=global --providers=codex`, then approve its hooks in `/hooks`. Both tools: use `--providers=claude,codex` instead, with each tool'"'"'s notes; its design hook then also goes into `~/.claude/settings.json` (mind this if you sync that file). Telemetry is on by default; `npx impeccable telemetry off` turns it off.'; do
     printf '%s\n' "$dx" | grep -qF -- "$x" || { echo "MISSING  skills/_shared/hosts.md (dependencies, Codex cell): $x"; fail=1; }
   done
   has "$H" '| design-skill | impeccable, via invoke-skill (`/impeccable`). | impeccable, via invoke-skill (`$impeccable`). | Any installed frontend or design skill, labelled FALLBACK; none: say so on the brief'"'"'s first line. |'
@@ -441,6 +441,7 @@ t17() {
   hasnt "$P" 'use the installed frontend/design skill'
   has "$M" 'gstack, impeccable and Linear are each looked up in'
   has "$M" 'on Codex, approve it in `/hooks`. Telemetry is on by default; `npx impeccable telemetry off` turns it off.'
+  has "$M" 'It offers a design hook: on Claude Code it goes into `~/.claude/settings.json` (mind this if you sync that file); on Codex, approve it in `/hooks`.'
   has "$M" '- impeccable: recommended for UI work (`/impeccable`).'
   has "$M" '`npx impeccable install --scope=global --providers=codex` for Codex'
   has "$M" 'Report which gstack, impeccable and Linear features are present'
@@ -471,7 +472,7 @@ t18() {
   for x in 'Every check-in run (Steps 0-7) ends with this step. Call `ask-owner` (../_shared/hosts.md) once per batch, up to the host'"'"'s cap, until every open item has been asked;' \
     'where the host ends the turn per batch (hosts.md Rules), continue on the owner'"'"'s next message.' \
     'A subagent running a check-in asks nothing (workflow rules, Phase ends, "Who asks"): it ends with the open items in its report, and the integrator asks them.' \
-    'A question asked outside `ask-owner` (its Fallback form counts), or a check-in that ends with open items and no `ask-owner` call (except a parked gate question under AFK or an item listed, not asked, below), does not count.' \
+    'A question asked outside `ask-owner` (its Fallback form counts), or a check-in that ends with open items and no `ask-owner` call (unless every open item is a parked gate question under AFK or an item listed, not asked, below), does not count.' \
     'Under AFK, a parked gate question is listed, and asked only as the workflow rules'"'"' "Under AFK" (Phase ends) allows. This holds even when the item is also an `owner-decision` issue.' \
     'every blocker (a failed or pending merge gate, a review FAIL past its bounce cap, a parked gate question such as a build or merge go, a missing tool or access)' \
     'With no open items, say "Nothing needs your input." in one line.'; do
@@ -479,7 +480,12 @@ t18() {
   done
   has "$S" 'blocker, and pending decision (Step 7): one question per item'
   printf '%s\n' "$sec" | grep -qF -- 'Open blockers come first in this list, ordered by impact, and stay open items until closed (workflow rules, Phase ends, "Blocker alerts").' || { echo "MISSING  skills/check-in/SKILL.md (## Step 7): Open blockers come first"; fail=1; }
-  printf '%s\n' "$sec" | grep -qxF -- 'Listed, not asked (workflow rules, Phase ends, "Blocker alerts"): a superseded ask and a blocker whose exact clearing action is still being scoped; a parked gate question follows the Under AFK line above; every other open blocker is asked here.' || { echo "MISSING  skills/check-in/SKILL.md (## Step 7): Listed, not asked"; fail=1; }
+  printf '%s\n' "$sec" | grep -qxF -- 'Listed, not asked (workflow rules, Phase ends, "Blocker alerts"): a blocker whose exact clearing action is still being scoped; a superseded ask and a parked gate question follow their lines above; every other open blocker is asked here.' || { echo "MISSING  skills/check-in/SKILL.md (## Step 7): Listed, not asked"; fail=1; }
+  printf '%s\n' "$sec" | grep -qxF -- 'A superseded ask (one that a verified revised ask replaces; Lifecycle, decision-closed row, "stale") is listed, not asked.' || { echo "MISSING  skills/check-in/SKILL.md (## Step 7): superseded ask line"; fail=1; }
+  n=$(printf '%s\n' "$sec" | grep -c -- '^Listed, not asked'); [ "$n" = 1 ] || { echo "COUNT    skills/check-in/SKILL.md (## Step 7): Listed, not asked x$n, expected 1"; fail=1; }
+  n=$(printf '%s\n' "$sec" | grep -cF -- 'superseded ask'); [ "$n" = 2 ] || { echo "COUNT    skills/check-in/SKILL.md (## Step 7): superseded ask x$n, expected 2"; fail=1; }
+  n=$(printf '%s\n' "$sec" | grep -c -- '^A question asked outside `ask-owner`'); [ "$n" = 1 ] || { echo "COUNT    skills/check-in/SKILL.md (## Step 7): question asked outside x$n, expected 1"; fail=1; }
+  hasnt "$S" 'call (except a parked gate question under AFK'
   [ "$(grep -B1 -xF -- 'Show the status summary with a mismatch table: issue | Linear state | gh state | correction.' "$S" | head -1)" = 'Open blockers come first, before this summary (workflow rules, Phase ends, "Blocker alerts").' ] || { echo "MISSING  skills/check-in/SKILL.md (## Step 4, line before the status summary): Open blockers come first, before this summary"; fail=1; }
   [ "$(grep -A1 -xF -- '   recalling it. Skip this step if a current update is already on screen.' "$S" | tail -1)" = '   Either way, open blockers come first, before any update (workflow rules, Phase ends, "Blocker alerts").' ] || { echo "MISSING  skills/check-in/SKILL.md (## Check in, step 1 last line): Either way, open blockers come first"; fail=1; }
   n=$(grep -cF -- 'open blockers come first' "$S"); [ "$n" = 1 ] || { echo "COUNT    skills/check-in/SKILL.md: open blockers come first x$n, expected 1"; fail=1; }
@@ -573,7 +579,7 @@ EOF
   - The regroup rubric (AFK mode, "a stated rubric").
   - "How updates and questions read", except its 12-character header cap (a host limit).
   - Continuing at a phase end (Phase ends); turned off, phase ends only report and open no gate.
-  - Keeping other work running on owner input (Phase ends, "Keep running"); turned off or replaced, that bullet does not apply, except its sentences on stale review verdicts, on never sending feedback to a running reviewer and on owner feedback holding a merge, which still apply.
+  - Keeping other work running on owner input (Phase ends, "Keep running"); turned off or replaced, that bullet does not apply, except its sentences on stale review verdicts, on never sending feedback to a running reviewer, on owner feedback holding a merge and on the owner's stop or pause always winning, which still apply.
   - Blocker alerts (Phase ends, "Blocker alerts"); turned off, a held item surfaces when its question is asked, as before, and the check-in and afk lines that cite that bullet do not apply.
   - These numbers, each replaced only by a finite positive value: the CI poll interval ("at most once a minute") and the CI pending timeout ("30 minutes") (swarm skill, Integration loop step 2); the review bounce cap ("two attempts", swarm skill); the queue row budget ("Row budget: 200 bytes", swarm skill); the silent-lane ping ("about 30 minutes", `_shared/coordination-contract.md` §5); plan review rounds ("up to 3 per approach", draft-plan skill, 8); check-in's fetch limit, closed-issue window and archive threshold ("limit 250", "14 days", "more than 200", check-in skill, Step 2).
 EOF
@@ -1102,7 +1108,7 @@ t27() {
   hasnt "$W" 'A review verdict given before a change'
   n=$(grep -cF -- 'Owner feedback on a workstream holds its merge until' "$W" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    rules/workflow.md: feedback-hold sentence x${n:-0}, expected 1"; fail=1; }
   n=$(grep -cF -- "$MSG" "$W" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    rules/workflow.md: continue sentence x${n:-0}, expected 1"; fail=1; }
-  awk '/^- \*\*Defaults\.\*\*/{f=1;next} /^- \*\*Not defaults\.\*\*/{f=0} f' "$W" 2>/dev/null | grep -qxF -- '  - Keeping other work running on owner input (Phase ends, "Keep running"); turned off or replaced, that bullet does not apply, except its sentences on stale review verdicts, on never sending feedback to a running reviewer and on owner feedback holding a merge, which still apply.' || { echo "MISSING  rules/workflow.md (Defaults): Keep running entry"; fail=1; }
+  awk '/^- \*\*Defaults\.\*\*/{f=1;next} /^- \*\*Not defaults\.\*\*/{f=0} f' "$W" 2>/dev/null | grep -qxF -- '  - Keeping other work running on owner input (Phase ends, "Keep running"); turned off or replaced, that bullet does not apply, except its sentences on stale review verdicts, on never sending feedback to a running reviewer, on owner feedback holding a merge and on the owner'"'"'s stop or pause always winning, which still apply.' || { echo "MISSING  rules/workflow.md (Defaults): Keep running entry"; fail=1; }
   n=$(grep -c '^| keep-running |' "$H" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    skills/_shared/hosts.md: keep-running row x${n:-0}, expected 1"; fail=1; }
   row=$(grep '^| keep-running |' "$H" 2>/dev/null)
   c=$(printf '%s\n' "$row" | awk -F'|' '{print $3}')
@@ -1123,7 +1129,12 @@ t27() {
   has "$M" 'and a verdict from a reviewer briefed before a change to that workstream'"'"'s goal or plan no longer counts toward a merge.'
   hasnt "$M" 'It changes no invariant, gate, consent rule or lane cap'
   has "$M" 'Only a workstream that conflicts with the new work pauses or is re-briefed, and your stop or pause always wins.'
-  has "$M" 'Turning it off or replacing it keeps its two merge holds and its rule never to send feedback to a running reviewer.'
+  has "$M" 'Turning it off or replacing it keeps its two merge holds, its rule never to send feedback to a running reviewer and its rule that your stop or pause always wins.'
+  has "$M" 'Turn it off or replace it with a line in your global or a repo'"'"'s instructions that names it; a session message replaces it only by naming it.'
+  hasnt "$M" 'Turn it off with a line'
+  hasnt "$M" 'Turning it off keeps'
+  hasnt "$W" '"Keep running"); turned off, that bullet does not apply'
+  hasnt "$CL" 'Turning off the keep-running'
   n=$(grep -cx -- '## v0.3.0' "$CL" 2>/dev/null); [ "$n" = 1 ] || { echo "COUNT    CHANGELOG.md: '## v0.3.0' x${n:-0}, expected 1"; fail=1; }
   a=$(grep -nx -- '## v0.3.0' "$CL" 2>/dev/null | cut -d: -f1); b=$(grep -nx -- '## v0.2.0' "$CL" 2>/dev/null | cut -d: -f1)
   { [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]; } || { echo "ORDER    CHANGELOG.md: ## v0.3.0 must precede ## v0.2.0"; fail=1; }
@@ -1242,6 +1253,11 @@ EOF
   { [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]; } || { echo "ORDER    CHANGELOG.md: ## Unreleased must precede ## v0.4.0"; fail=1; }
   line1 "$(awk '/^## /{f=($0=="## Unreleased")} f' "$CL" 2>/dev/null)" 'CHANGELOG.md (## Unreleased): Preview grant entry' '- Preview grant: a third standing grant, next to AFK'"'"'s grants and `/swarm`'"'"'s merge authorization, lets the agent update one existing owner-only preview that uses synthetic data, named in a `preview-grant:` line you write or approve, without asking each time. It first proves the target, the audience, the data and the credentials (and, for a repo line, your recorded go on its exact text), deploys only a commit whose checks passed, then confirms the served revision and that anonymous access is denied, and sends you the link. A stop is recorded in the workstream store of the repo the line names (a reserved `<repo>#preview-grant` issue in Linear, a top-of-file line in docs/workstreams.md; check-in skill, "Store") and holds until you re-approve the line in your own words. Your line is your confirmation for those updates, even where your own instructions ask before every deploy, and ideation'"'"'s publish gate accepts it too. A new site, a wider audience, public or production deploys, real data, other credentials, destructive actions and platform approvals still ask you; the grant never approves content and never marks your review done (workflow rules, Consent; `skills/_shared/hosts.md`, Rules, "Preview grant"; README, Customize "Preview grant").'
   line1 "$(awk '/^## /{f=($0=="## Unreleased")} f' "$CL" 2>/dev/null)" 'CHANGELOG.md (## Unreleased): standing grant text PR entry' '- A PR that adds, edits or removes a `preview-grant:` line, or edits a standing grant'"'"'s text, is never merged under any standing merge grant (AFK'"'"'s or `/swarm`'"'"'s): you approve it with the exact text shown.'
+  line1 "$(awk '/^## /{f=($0=="## Unreleased")} f' "$CL" 2>/dev/null)" 'CHANGELOG.md (## Unreleased): keep-running stop entry' '- Turning off or replacing the keep-running default (README, Customize "Keep running") now also keeps its rule that your stop or pause always wins, and that a stop or pause of work that names no workstream covers all running work.'
+  line1 "$(awk '/^## /{f=($0=="## Unreleased")} f' "$CL" 2>/dev/null)" 'CHANGELOG.md (## Unreleased): README and hosts wording entry' '- README, Customize "Keep running", now says a line in your instructions can replace the default as well as turn it off. The Codex cell of the `dependencies` row in `skills/_shared/hosts.md` now says that, for both tools, impeccable'"'"'s design hook also goes into `~/.claude/settings.json`.'
+  line1 "$(awk '/^## /{f=($0=="## Unreleased")} f' "$CL" 2>/dev/null)" 'CHANGELOG.md (## Unreleased): check-in entry' '- Check-in: a superseded ask (one that a verified revised ask replaces) is listed, not asked, even with Blocker alerts turned off (check-in skill, Lifecycle, decision-closed row); a check-in that ends with open items and no `ask-owner` call is excused only when every open item is a parked gate question under AFK or listed, not asked.'
+  line1 "$(awk '/^## /{f=($0=="## Unreleased")} f' "$CL" 2>/dev/null)" 'CHANGELOG.md (## Unreleased): Fixed heading' '### Fixed'
+  line1 "$(awk '/^## /{f=($0=="## Unreleased")} f' "$CL" 2>/dev/null)" 'CHANGELOG.md (## Unreleased): v0.4.0 notes entry' '- v0.4.0 notes: under `/swarm`, your word, given after the feedback, to merge that PR as is still lifts a feedback hold (not a goal-change void), and `--match-head-commit` takes the full verified head SHA (`headRefOid`); open blockers lead every check-in and every status or release summary; on Claude Code, after you interrupt the main turn, the agent also records any background agent that stopped in the plan or coordination doc; with Blocker alerts turned off, the check-in and `afk` lines that cite them stop applying too. The v0.4.0 tag and its release notes keep the original text.'
 }
 
 reg() {
