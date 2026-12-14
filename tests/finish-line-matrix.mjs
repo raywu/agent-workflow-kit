@@ -7,7 +7,7 @@
 // on CI wait"; workflow rules, Phase ends: no phase follows a CI result). It must fail case C1.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -151,7 +151,13 @@ if (!OLD) {
   const put = (id, text, turn = 't1', stateSec = 2000, markSec = 1000) => {
     writeFileSync(join(dir, `${id}.turn.json`), JSON.stringify({ v: 1, turn }));
     at(join(dir, `${id}.turn.json`), markSec);
-    if (text !== null) { writeFileSync(join(dir, `${id}.json`), text); at(join(dir, `${id}.json`), stateSec); }
+    if (text === null) return;
+    const s = join(dir, `${id}.json`), m = join(dir, `${id}.turn.json`), end = Date.now() + 2000;
+    writeFileSync(s, text); at(s, stateSec);
+    while (statSync(s).ctimeMs <= statSync(m).ctimeMs) {
+      if (Date.now() > end) throw new Error(`fixture: state change time never passed the marker for ${id}`);
+      at(s, stateSec);
+    }
   };
   const id = (n) => `0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4b${String(n).padStart(2, '0')}`;
   put(T1, ready());
