@@ -136,7 +136,7 @@ function hook(stdin, pin = PIN) {
   return { code: r.status, out, ms: Date.now() - t0 };
 }
 
-const ENTRY = 19;
+const ENTRY = 20;
 if (!OLD) {
   const at = (f, sec) => utimesSync(f, sec, sec);
   const repo = () => {
@@ -166,6 +166,8 @@ if (!OLD) {
   put(id(7), null);
   put(id(8), ready(id(8)), 't1', 1500, 1500);
   put(id(10), ready(id(10)), 't1', Math.floor(Date.now() / 1000) + 86400, 1000);
+  writeFileSync(join(dir, `${id(11)}.json`), ready(id(11))); at(join(dir, `${id(11)}.json`), 2000);
+  writeFileSync(join(dir, `${id(11)}.turn.json`), JSON.stringify({ v: 1, turn: 't1' })); at(join(dir, `${id(11)}.turn.json`), 1000);
   const fifo = spawnSync('mkfifo', [join(dir, `${id(7)}.json`)]);
   if (fifo.status !== 0) bad('E-setup', 'mkfifo failed');
   const linked = repo();
@@ -197,6 +199,7 @@ if (!OLD) {
     ['E16b entry: missing pin: no continuation', JSON.stringify(input({ cwd: root })), 'none', null],
     ['E20 entry: state and marker with equal mtimes: no continuation', JSON.stringify(input({ cwd: root, session_id: id(8) })), 'none'],
     ['E21 entry: state with a future mtime (clock stepped back, or copied with its times): no continuation', JSON.stringify(input({ cwd: root, session_id: id(10) })), 'none'],
+    ['E22 entry: state changed before this turn\'s marker but stamped after it (a future mtime the clock has since passed): no continuation', JSON.stringify(input({ cwd: root, session_id: id(11) })), 'none'],
   ];
   for (const [name, stdin, want, pin] of e) {
     const r = hook(stdin, pin === undefined ? PIN : pin);

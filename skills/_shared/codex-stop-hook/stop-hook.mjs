@@ -32,7 +32,7 @@ function readRegular(path) {
     const st = fstatSync(fd);
     if (!st.isFile() || st.size > MAX_BYTES) return null;
     const text = readCapped(fd);
-    return text === null ? null : { text, mtimeMs: st.mtimeMs };
+    return text === null ? null : { text, mtimeMs: st.mtimeMs, ctimeMs: st.ctimeMs };
   } finally {
     closeSync(fd);
   }
@@ -96,7 +96,7 @@ export async function run(raw, pin, now = Date.now()) {
     const marker = readRegular(join(dir, `${input.session_id}.turn.json`));
     const turn = marker && JSON.parse(marker.text).turn;
     const { decide } = await import('./decide.mjs');
-    const d = decide(input, JSON.parse(state.text), { now, turn, fresh: !!marker && state.mtimeMs > marker.mtimeMs && state.mtimeMs <= now });
+    const d = decide(input, JSON.parse(state.text), { now, turn, fresh: !!marker && state.mtimeMs > marker.mtimeMs && state.ctimeMs > marker.ctimeMs && state.mtimeMs <= now });
     return d.stop ? {} : { decision: 'block', reason: d.reason };
   } catch {
     return none;
