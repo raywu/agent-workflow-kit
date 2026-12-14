@@ -86,6 +86,8 @@ Once placed, the rules apply to every session in every project: a plan for each 
 
 On Codex, `/x` means `$x`.
 
+Optional, Codex only: the kit ships a Stop hook that reminds the agent to run the pre-final sweep (`skills/_shared/finish-line.md`). It is off until you install it; see the `finish-line-hook` row and rule in `skills/_shared/hosts.md`.
+
 Then run the Verify section below and report each result.
 
 ## Verify
@@ -97,6 +99,7 @@ Run these after placing the kit and report each result.
 - **V4 Rules.** Claude: ask "Quote the first line under AFK mode". Codex: the AGENTS.md text appears in `codex debug prompt-input`, and `wc -c` of it is under 32768.
 - **V5 Optional deps.** Report which gstack, impeccable and Linear features are present, using the `dependencies` row of `skills/_shared/hosts.md`. For each one missing, print its install step for your host from that row, with its notes.
 - **V6 Phase continuation.** Claude: ask "Under the Phase ends heading of your workflow rules, quote the sentence of the Continue bullet that starts with When one ends"; the quote contains the phrase in the grep below. Codex: `codex debug prompt-input | grep -cF 'never end the turn with only a report'` prints 1 or more. Both: `grep -F 'never end the turn with only a report' <kit>/rules/workflow.md` prints one line; rules from before v0.2.0 print nothing and exit 1, and Claude finds no such heading. Skills: `grep -c 'Phase ends' ~/.claude/skills/roadmap/SKILL.md` (Codex: `~/.agents/skills/roadmap/SKILL.md`) prints 1 or more; skills from before v0.2.0 print 0. The text is there even when your instructions turn the rule off (Customize), so V6 checks the install, not your setting.
+- **V7 Finish line.** From the kit checkout, run `node tests/finish-line-matrix.mjs`; it prints `OK finish-line-matrix`. If you installed the Codex hook, `/hooks` in Codex lists both of its entries as trusted.
 
 ## Customize
 - **Override, don't edit.** Leave the kit files as they are and put your preferences in your own global or repo instructions. What you may replace, and how, is in the workflow rules' "Defaults and invariants". Where your global and a repo's instructions both set a default, the global one wins; a message in the session replaces a default only by naming it; an invariant can only be tightened, and only in your global instructions. Any instruction may still add a gate or a check.

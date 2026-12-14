@@ -186,10 +186,12 @@ gh-contradiction correction.
 |---|---|---|
 | added | plan file written for a new workstream, draft-plan "Queued"/"Plan ready" stop, or owner says queue/do X | create (Key search first) planned / Todo |
 | start `<branch>` | lane worktree created or lane spawned | building / In Progress |
+| finish `<date-n>` | the owner names, narrows, pauses or stops a finish line (`_shared/finish-line.md`), quoted verbatim; the newest is active | unchanged |
 | stop | turn ends on CI wait, handoff/memory written, owner pauses the session, planning starts on a queued workstream, and `next:` differs from the last stop comment (else write nothing); also `save_status_update` if the issue has a project | unchanged; `next:` names the continuation point |
 | decision-open | a question the integrator cannot auto-pick, a FAIL needing a call, a blocked owner action | + `owner-decision`, assign owner |
 | decision-closed `<open-ref>` | owner answer in the integrator session, quoted verbatim, keyed by the answered decision-open's ref; or, written by the integrator as the usual `lifecycle decision-closed <open-ref>` comment and never consent: `stale: superseded by <new-ref>`, only once `<new-ref>`'s decision-open, naming `<open-ref>` as superseded, is written, for a decision-open whose exact action a revised ask replaced (the new ask needs its own answer); or `resolved: <evidence>`, for a block that needs no go, verified cleared without the owner (for example tool access returns), never for a gate question | − `owner-decision` when every decision-open ref has a matching decision-closed |
 | pr-open / review | `gh pr view` OPEN (verified) / reviewer verdict at a verified sha | building; verdict comment only |
+| ci `<sha7>-<run id>` | a CI conclusion at a verified head, as `evidence: run <id> @ <sha>`; `next:` names the successor from the pre-final sweep (`_shared/finish-line.md`) | unchanged |
 | dev-merge | merged into dev (no-dev repo: skip) | on-dev |
 | dev-qa | ONLY the owner saying so in the integrator session, quoted (no-dev repo: skip) | dev-qa-passed |
 | main-held / main-merge | repo with dev: first HELD marking at or after dev-qa-passed (opening PR M with PR D does not fire it); no-dev repo: main PR opened uncleared / merged and no other PR open | main-held / released, Done |

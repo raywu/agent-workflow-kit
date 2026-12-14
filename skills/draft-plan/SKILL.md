@@ -118,4 +118,5 @@ Rounds: up to 3 per approach. A 3rd failed round (or a structural flaw sooner) -
 
 ## 9 Output, tracking
 Order: next action and the authorization it needs; per-criterion verdict; plan; then the review and decision logs inside the plan artifact or the existing queue doc, never a new ledger. No remote publish without authorization.
+Record the owner's finish line in the plan (`../_shared/finish-line.md`); before ending the turn, run its pre-final sweep.
 Check-in on a workstream this skill planned: verify state; each workstream in plain words (no bare PR numbers), blockers, recommended next step; interview only on open decisions.

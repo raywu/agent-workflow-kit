@@ -21,5 +21,6 @@ The rules live in the workflow rules, "AFK mode" (always loaded). This skill is 
   to the plan's decision log as `pre-approved: <exact action>` or `declined: <exact action>`. Only the owner's own answer counts; silence is declined.
 4 During execution: act on a gated action only when a `pre-approved:` line matches it exactly, no re-plan (a revision of the plan) since it was given changed that action, and that grant's own conditions hold at action time; otherwise park
   that item, alert per the workflow rules' "Blocker alerts" (Phase ends), and continue unblocked work.
+  Before ending any turn while armed, run the pre-final sweep (`../_shared/finish-line.md`); it starts nothing that needs a go.
 5 On return (any message asking AFK to stop or end): run step 1 with `off`, then list every auto-decision and every
   pre-approved action taken.
