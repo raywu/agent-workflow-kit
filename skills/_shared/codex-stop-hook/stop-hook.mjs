@@ -96,7 +96,7 @@ export async function run(raw, pin, now = Date.now()) {
     const marker = readRegular(join(dir, `${input.session_id}.turn.json`));
     const turn = marker && JSON.parse(marker.text).turn;
     const { decide } = await import('./decide.mjs');
-    const d = decide(input, JSON.parse(state.text), { now, turn, fresh: !!marker && state.mtimeMs > marker.mtimeMs });
+    const d = decide(input, JSON.parse(state.text), { now, turn, fresh: !!marker && state.mtimeMs > marker.mtimeMs && state.mtimeMs <= now });
     return d.stop ? {} : { decision: 'block', reason: d.reason };
   } catch {
     return none;
