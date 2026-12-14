@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regression checks for the /swarm skill text. Usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26|t27|t28]
+# Regression checks for the /swarm skill text. Usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26|t27|t28|t29]
 set -u
 D="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 S="$D/skills/swarm/SKILL.md"; L="$D/agents/swarm-lane.md"; R="$D/agents/swarm-reviewer.md"
@@ -1260,6 +1260,68 @@ EOF
   line1 "$(awk '/^## /{f=($0=="## Unreleased")} f' "$CL" 2>/dev/null)" 'CHANGELOG.md (## Unreleased): v0.4.0 notes entry' '- v0.4.0 notes: under `/swarm`, your word, given after the feedback, to merge that PR as is still lifts a feedback hold (not a goal-change void), and `--match-head-commit` takes the full verified head SHA (`headRefOid`); open blockers lead every check-in and every status or release summary; on Claude Code, after you interrupt the main turn, the agent also records any background agent that stopped in the plan or coordination doc; with Blocker alerts turned off, the check-in and `afk` lines that cite them stop applying too. The v0.4.0 tag and its release notes keep the original text.'
 }
 
+t29() {
+  local W="$D/rules/workflow.md" F="$D/skills/_shared/finish-line.md" H="$D/skills/_shared/hosts.md" C="$D/skills/check-in/SKILL.md" K="$D/skills/_shared/codex-stop-hook/decide.mjs" E="$D/skills/_shared/codex-stop-hook/stop-hook.mjs" M="$D/README.md" CL="$D/CHANGELOG.md"
+  has   "$W" '- **Finish line.** The owner'"'"'s finish line (CI, review, merge or deploy) persists apart from the phase, the latest milestone and the latest approval'
+  has   "$W" 'run the pre-final sweep (`_shared/finish-line.md`)'
+  has   "$W" 'and end only at a verified finish line, an owner stop, or, for each remaining lane, a stated blocker or a recorded wait (one whose finish wakes the session, or one monitored to the CI watch timeout).'
+  has   "$W" 'start every ready action within existing caps and as far as Continuing at a phase end applies (turned off or narrowed, the sweep only reconciles, records and reports there),'
+  has   "$F" 'Where Continuing at a phase end is turned off or narrowed (workflow rules, "Defaults and invariants"), start nothing at a phase end it no longer covers; record the next action and report it instead.'
+  has   "$W" 'Missing or contradictory state means reconcile, never act. A host hook only reminds; it authorizes nothing.'
+  has   "$F" '## Pre-final sweep'
+  has   "$F" 'CI by `run <id> @ <sha>`, a review by `review <agent> @ <sha>`, a deploy by `deploy <target> served <revision>`'
+  has   "$F" 'Each lane is exactly one of: `ready`'
+  has   "$F" 'A blocked lane never holds back an unrelated ready lane.'
+  has   "$F" 'An answer for another head, another target or a superseded ref, or with no matching ref, authorizes nothing'
+  has   "$F" 'A no closes the ref and makes nothing ready.'
+  has   "$F" 'Every live reviewer counts against reviewer capacity until it exits, whatever head it reviews.'
+  has   "$F" 'an earlier verdict at the same head no longer counts toward a merge'
+  has   "$F" 'then rename it into place'
+  has   "$F" 'The hook makes only `dispatch-review` ready; every gated action waits for the sweep (step 5).'
+  has   "$F" 'The integrator alone writes it'
+  has   "$F" 'Write it only if `git check-ignore` confirms the path is ignored'
+  has   "$F" 'It never runs or quotes its text'
+  has   "$F" 'A wait whose finish wakes this session (`hosts.md`, `wake-parent`) may end the turn as a recorded wait, naming the dependency and its `next:`.'
+  has   "$F" 'Monitor any other wait in this turn within the CI watch timeout, which a running review also uses; at the limit, record the exact pickup point as `next:`.'
+  has   "$F" 'or each remaining lane has a stated blocker or a recorded wait'
+  has   "$F" 'and ask any gate question last, after this sweep.'
+  has   "$F" 'makes that action ready, for that lane only; re-check the yes and every gate just before acting.'
+  has   "$F" 'a lane or reviewer never writes it.'
+  has   "$F" 'In a repo with no CI, a finished build at a verified head goes to review labelled `no_ci`, and its merge stays operator-gated.'
+  has   "$F" 'The store'"'"'s CI comment is keyed `ci <sha7>-<run id>`'
+  has   "$F" '`merged {head, commit}` (the PR head and the merge commit)'
+  has   "$F" 'Only a verified yes in the owner'"'"'s own words, for the exact action, target (repo, PR or deploy target), head SHA and current decision ref, makes that action ready'
+  has   "$F" '| Re-entry (the host says this stop already continued once), or the flag is missing | Stop |'
+  hasnt_ire "$F" 'spawn_agent|request_user_input|followup_task|~/\.codex|CODEX_THREAD_ID'
+  has   "$H" '| wake-parent |'
+  has   "$H" '| finish-line-hook |'
+  has   "$H" '- **Finish-line hook (Codex).** Off unless the owner approves this exact install'
+  has   "$H" 'with no `onFailure` key'
+  has   "$H" 'where `<skills>` is the absolute path of the folder the kit skills are installed in (no `~` and no variables'
+  has   "$H" 'Codex runs it only after the owner trusts it in `/hooks`'
+  has   "$H" 'Uninstall: remove exactly those two groups and their `[hooks.state]` entries.'
+  has   "$H" 'beside any groups already there and never replacing one'
+  has   "$H" 'The hook checks both hashes before it loads its decision code'
+  has   "$C" '| finish `<date-n>` | the owner names, narrows, pauses or stops a finish line'
+  has   "$C" '| ci `<sha7>-<run id>` | a CI conclusion at a verified head, as `evidence: run <id> @ <sha>`'
+  for f in afk swarm integrator worker draft-plan; do has "$D/skills/$f/SKILL.md" '../_shared/finish-line.md'; done
+  has   "$K" "input.stop_hook_active !== false) return stop('reentry')"
+  has   "$K" 'authorizes nothing, opens no gate and quotes nothing from the state file'
+  has   "$K" "if (l.deploy.served !== l.merged.commit) return out('blocked', null, 'deploy-mismatch');"
+  has   "$K" "if (ci.conclusion === 'cancelled') return out('reconcile', null, 'ci-cancelled');"
+  has   "$K" "ctx.turn !== input.turn_id) return stop('other-turn');"
+  has   "$K" "if (ctx.fresh !== true) return stop('stale-state');"
+  has   "$E" "if (!input || typeof input.session_id !== 'string' || !UUID.test(input.session_id) || typeof input.cwd !== 'string' || !input.cwd.startsWith('/')) return null;"
+  has   "$E" 'constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK'
+  has   "$E" 'if (!st.isFile() || st.size > MAX_BYTES) return null;'
+  has   "$E" 'if (!dir || !pinned(pin)) return none;'
+  hasnt_re "$E" "from './decide"
+  has   "$E" "return d.stop ? {} : { decision: 'block', reason: d.reason };"
+  for f in "$K" "$E"; do hasnt_re "$f" 'child_process|node:net|node:http|fetch\(|eval\(|new Function|onFailure'; done
+  has   "$M" '- **V7 Finish line.** From the kit checkout, run `node tests/finish-line-matrix.mjs`'
+  line1 "$(awk '/^## /{f=($0=="## Unreleased")} f' "$CL" 2>/dev/null)" 'CHANGELOG.md (## Unreleased): finish line entry' '- Finish line: your finish line (CI, review, merge or deploy) now persists apart from the phase and the latest approval, and a pre-final sweep (`skills/_shared/finish-line.md`) runs before any final response, handoff or turn-ending question, so green CI at the verified head moves on to review in the same turn unless you asked only for CI. Check-in gains `finish` and `ci` events. Files: `rules/workflow.md`, `skills/_shared/finish-line.md`, `skills/_shared/hosts.md`, the check-in, afk, swarm, integrator, worker and draft-plan skills, README, `tests/swarm-check.sh`.'
+}
+
 reg() {
   local self="${BASH_SOURCE[0]}" a n
   a=$(grep -E '^  all\)' "$self" | grep -oE 't[0-9]+')
@@ -1276,9 +1338,9 @@ reg() {
 }
 
 case "${1:-all}" in
-  t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26|t27|t28) "$1" ;;
-  all) reg; t1; t2; t3; t4; t5; t6; t7; t9; t10; t11; t12; t13; t14; t15; t16; t17; t18; t19; t20; t21; t22; t23; t24; t25; t26; t27; t28 ;;
-  *) echo "usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26|t27|t28]"; exit 2 ;;
+  t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26|t27|t28|t29) "$1" ;;
+  all) reg; t1; t2; t3; t4; t5; t6; t7; t9; t10; t11; t12; t13; t14; t15; t16; t17; t18; t19; t20; t21; t22; t23; t24; t25; t26; t27; t28; t29 ;;
+  *) echo "usage: check.sh [t1|t2|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26|t27|t28|t29]"; exit 2 ;;
 esac
 [ "$fail" -eq 0 ] && echo "OK ${1:-all}"
 exit "$fail"

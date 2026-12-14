@@ -64,5 +64,6 @@ Contract §2 rule 7, and it is the core of this role. On any error, blocker, or 
 - [ ] The repo has a workstream store (check-in): PR note ends with a `pending-workstream-writes` block (never write the store or call Linear `save_*`)
 - [ ] Queue rows appended for every cross-lane ask, error, or load-bearing finding
 - [ ] PR open, CI green, body cites queue numbers
+- [ ] Report names each lane's state and next action (`../_shared/finish-line.md`, Lane states); the integrator runs the sweep
 - [ ] Acceptance ran the **briefing's** command, not one you chose (contract §9)
 - [ ] Nothing outside your ownership touched; no deploys; no renumbering

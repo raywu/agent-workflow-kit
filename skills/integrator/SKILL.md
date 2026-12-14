@@ -83,6 +83,7 @@ Each cycle: workers push PRs → you integrate → you re-brief.
 5. **Re-brief** — update queue-row statuses, your own status row, and re-cut every
    worker's briefing NEXT for the new state. Regenerate kickoff prompts. Commit + push.
    Write a `lifecycle stop` comment per active issue before ending the cycle.
+   Before it, run the pre-final sweep (`../_shared/finish-line.md`) so each stop names a dispatched action, a live wait or a stated blocker.
 6. **Escalate only real forks** — contract §10.
 
 ## Anti-patterns specific to this role
