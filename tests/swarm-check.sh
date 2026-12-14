@@ -1265,6 +1265,8 @@ t29() {
   has   "$W" '- **Finish line.** The owner'"'"'s finish line (CI, review, merge or deploy) persists apart from the phase, the latest milestone and the latest approval'
   has   "$W" 'run the pre-final sweep (`_shared/finish-line.md`)'
   has   "$W" 'and end only at a verified finish line, an owner stop, or, for each remaining lane, a stated blocker or a recorded wait (one whose finish wakes the session, or one monitored to the CI watch timeout).'
+  has   "$W" 'start every ready action within existing caps and as far as Continuing at a phase end applies (turned off or narrowed, the sweep only reconciles, records and reports there),'
+  has   "$F" 'Where Continuing at a phase end is turned off or narrowed (workflow rules, "Defaults and invariants"), start nothing at a phase end it no longer covers; record the next action and report it instead.'
   has   "$W" 'Missing or contradictory state means reconcile, never act. A host hook only reminds; it authorizes nothing.'
   has   "$F" '## Pre-final sweep'
   has   "$F" 'CI by `run <id> @ <sha>`, a review by `review <agent> @ <sha>`, a deploy by `deploy <target> served <revision>`'
