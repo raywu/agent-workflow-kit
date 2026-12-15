@@ -2,7 +2,7 @@
 
 Each version lists what changed for you, the files it touched (a fork that edited them should expect merge conflicts there) and how to upgrade. `<kit>` is the path of your checkout; the install paths are README "Place the kit".
 
-## Unreleased
+## v0.5.0
 
 ### Changed
 - Preview grant: a third standing grant, next to AFK's grants and `/swarm`'s merge authorization, lets the agent update one existing owner-only preview that uses synthetic data, named in a `preview-grant:` line you write or approve, without asking each time. It first proves the target, the audience, the data and the credentials (and, for a repo line, your recorded go on its exact text), deploys only a commit whose checks passed, then confirms the served revision and that anonymous access is denied, and sends you the link. A stop is recorded in the workstream store of the repo the line names (a reserved `<repo>#preview-grant` issue in Linear, a top-of-file line in docs/workstreams.md; check-in skill, "Store") and holds until you re-approve the line in your own words. Your line is your confirmation for those updates, even where your own instructions ask before every deploy, and ideation's publish gate accepts it too. A new site, a wider audience, public or production deploys, real data, other credentials, destructive actions and platform approvals still ask you; the grant never approves content and never marks your review done (workflow rules, Consent; `skills/_shared/hosts.md`, Rules, "Preview grant"; README, Customize "Preview grant").
@@ -17,6 +17,16 @@ Each version lists what changed for you, the files it touched (a fork that edite
 
 ### Fixed
 - v0.4.0 notes: under `/swarm`, your word, given after the feedback, to merge that PR as is still lifts a feedback hold (not a goal-change void), and `--match-head-commit` takes the full verified head SHA (`headRefOid`); open blockers lead every check-in and every status or release summary; on Claude Code, after you interrupt the main turn, the agent also records any background agent that stopped in the plan or coordination doc; with Blocker alerts turned off, the check-in and `afk` lines that cite them stop applying too. The v0.4.0 tag and its release notes keep the original text.
+
+### Files touched
+Since `bdbf001` (v0.4.0): `rules/workflow.md`, `skills/_shared/codex-stop-hook/decide.mjs`, `skills/_shared/codex-stop-hook/stop-hook.mjs`, `skills/_shared/finish-line.md`, `skills/_shared/hosts.md`, `skills/afk/SKILL.md`, `skills/check-in/SKILL.md`, `skills/check-in/onboarding.md`, `skills/draft-plan/SKILL.md`, `skills/ideate/SKILL.md`, `skills/integrator/SKILL.md`, `skills/roadmap/SKILL.md`, `skills/swarm/SKILL.md`, `skills/worker/SKILL.md`, `tests/finish-line-matrix.mjs`, `tests/swarm-check.sh`, `README.md`, `CHANGELOG.md`.
+
+### Upgrade
+Follow the v0.2.0 steps below for your host, then run README Verify, which now includes V7. From v0.4.0:
+- No skill or agent was added or removed, and no agent file changed, so a symlinked install has nothing new to link: the new `skills/_shared/finish-line.md` and `skills/_shared/codex-stop-hook/` arrive through your `_shared` link. The rules and every skill folder changed (`_shared`, `afk`, `check-in`, `draft-plan`, `ideate`, `integrator`, `roadmap`, `swarm` and `worker`): a copied install re-copies all of them (the rules load through the import line), and Codex replaces the kit block and re-copies them.
+- The kit block grows by 2678 bytes, so step 3's `wc -c ~/.codex/AGENTS.md` check leaves less room for your own lines.
+- The Codex Stop hook stays off after this upgrade: nothing installs it for you, and it runs only once you install it with the exact patch in `skills/_shared/hosts.md` (Rules, "Finish-line hook (Codex)").
+- To confirm: `grep -cF 'Finish-line hook (Codex).' ~/.claude/skills/_shared/hosts.md` and `grep -cF 'the owner names, narrows, pauses or stops a finish line' ~/.claude/skills/check-in/SKILL.md` (Codex: the same files under `~/.agents/skills/`) each print 1, and `grep -cF 'run the pre-final sweep' <kit>/rules/workflow.md` prints 1 (Codex: `codex debug prompt-input | grep -cF 'run the pre-final sweep'` prints 1 or more). Before this version, each prints 0.
 
 ## v0.4.0
 
