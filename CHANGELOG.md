@@ -2,7 +2,7 @@
 
 Each version lists what changed for you, the files it touched (a fork that edited them should expect merge conflicts there) and how to upgrade. `<kit>` is the path of your checkout; the install paths are README "Place the kit".
 
-## Unreleased
+## v0.5.1
 
 ### Changed
 - Codex Stop hook: turning it on takes two steps after the install, trusting both of its entries in `/hooks` and then starting a new session (`skills/_shared/hosts.md`, Rules, "Finish-line hook (Codex)"; README, Place the kit). Place the kit also says to create real `.context/` and `.context/finish-line/` folders (not symlinks) at the root of each repo where it should act and to check with `git check-ignore` that `.context/` is ignored. README Verify V7 says how to check that its prompt entry is live, since the hook gives no warning when it does nothing.
@@ -11,6 +11,16 @@ Each version lists what changed for you, the files it touched (a fork that edite
 
 ### Fixed
 - v0.5.0 notes: the Upgrade "To confirm" file greps show that the files are installed, not what a running session loaded, and its `codex debug prompt-input` check shows the prompt a new Codex run assembles; start a new session after the upgrade, then run README Verify, whose V1, V2, V4 and V6 ask the new session or, on Codex, read `codex debug prompt-input`. The v0.5.0 tag and its release notes keep the original text.
+
+### Files touched
+Since `2165508` (v0.5.0): `skills/_shared/hosts.md`, `skills/swarm/SKILL.md`, `tests/swarm-check.sh`, `README.md`, `CHANGELOG.md`.
+
+### Upgrade
+Follow the v0.2.0 steps below for your host, then run README Verify. From v0.5.0:
+- No skill or agent was added or removed, and no agent file changed, so a symlinked install has nothing new to link. Only the `_shared` and `swarm` skill folders changed: a copied install re-copies those two folders, and Codex re-copies them too.
+- The kit block is unchanged (`rules/workflow.md` is byte-identical, 29787 bytes), so on Codex the kit block needs no replacing and step 3's `wc -c ~/.codex/AGENTS.md` check prints what it printed before.
+- The Codex Stop hook stays off unless you installed it. Its files in `skills/_shared/codex-stop-hook/` did not change, so a pin made from them at v0.5.0 is still the pin of the re-copied files.
+- To confirm: `grep -cF 'To turn it on after the install, the owner trusts both of its entries' ~/.claude/skills/_shared/hosts.md` and `grep -cF 'line or a file-store preview' ~/.claude/skills/swarm/SKILL.md` (Codex: the same files under `~/.agents/skills/`) each print 1. Before this version, each prints 0. These greps show that the files are installed, not what a running session loaded: start a new session, then run README Verify.
 
 ## v0.5.0
 
