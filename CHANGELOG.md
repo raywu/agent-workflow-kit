@@ -2,6 +2,16 @@
 
 Each version lists what changed for you, the files it touched (a fork that edited them should expect merge conflicts there) and how to upgrade. `<kit>` is the path of your checkout; the install paths are README "Place the kit".
 
+## Unreleased
+
+### Changed
+- Codex Stop hook: turning it on takes two steps after the install, trusting both of its entries in `/hooks` and then starting a new session (`skills/_shared/hosts.md`, Rules, "Finish-line hook (Codex)"; README, Place the kit). README Verify V7 says how to check that the hook is live, since it gives no warning when it does nothing.
+- README: Dependencies says Verify V7 and the Codex Stop hook need Node; Place the kit, Codex step 2, says your own lines get fewer than `32768 - $(wc -c < <kit>/rules/workflow.md)` bytes next to the kit block; Customize "Fork" notes that a pin checks that its text is present, not that no line contradicting it was added.
+- Preview grant: `/swarm` now also lists a PR that changes a file-store preview-grant record among those never merged under a standing merge grant, as the workflow rules' Consent already did; preflight step 1 says an `active` record is ignored once that preview has a revoked record, as check-in "Store" already did; README's known limits add that a PR changing a file-store record line waits for your approval of its exact text (`skills/swarm/SKILL.md`; `skills/_shared/hosts.md`, Rules, "Preview grant"; README, Customize "Preview grant").
+
+### Fixed
+- v0.5.0 notes: the Upgrade "To confirm" file greps show that the files are installed, not what a running session loaded, and its `codex debug prompt-input` check shows the prompt a new Codex run assembles; start a new session after the upgrade, then run README Verify, whose V1, V2, V4 and V6 ask the session or read its prompt input. The v0.5.0 tag and its release notes keep the original text.
+
 ## v0.5.0
 
 ### Changed
