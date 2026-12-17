@@ -2,6 +2,11 @@
 
 Each version lists what changed for you, the files it touched (a fork that edited them should expect merge conflicts there) and how to upgrade. `<kit>` is the path of your checkout; the install paths are README "Place the kit".
 
+## Unreleased
+
+### Fixed
+- Tests: `bash tests/swarm-check.sh` and `bash tests/leak-check.sh` no longer read files under a local `docs/` folder (plans, or the file store `docs/workstreams.md`), so a local file there cannot fail the kit's own checks. Nothing about the file store changes.
+
 ## v0.5.1
 
 ### Changed

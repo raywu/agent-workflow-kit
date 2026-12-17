@@ -1143,7 +1143,7 @@ t27() {
 }
 
 line1() { local n; n=$(printf '%s\n' "$1" | grep -cxF -- "$3"); [ "$n" = 1 ] || { echo "COUNT    $2 x${n:-0}, expected 1 (whole line)"; fail=1; }; }
-gtab() { (cd "$D" && find . \( -path './.*' -o -path ./tests \) -prune -o -type f -print | LC_ALL=C sort | while IFS= read -r f; do n=$(grep -ci -- "$1" "$f"); [ "${n:-0}" -gt 0 ] && printf '%s %s\n' "${f#./}" "$n"; done); }
+gtab() { (cd "$D" && find . \( -path './.*' -o -path ./tests -o -path ./docs \) -prune -o -type f -print | LC_ALL=C sort | while IFS= read -r f; do n=$(grep -ci -- "$1" "$f"); [ "${n:-0}" -gt 0 ] && printf '%s %s\n' "${f#./}" "$n"; done); }
 gpin() { local a; a=$(gtab "$1"); [ "$a" = "$2" ] || { diff <(printf '%s\n' "$2") <(printf '%s\n' "$a") | sed -n "s|^< \(.\)|COUNT    lines matching -i '$1', pinned: \1|p; s|^> \(.\)|COUNT    lines matching -i '$1', now: \1|p"; fail=1; }; }
 t28() {
   local W="$D/rules/workflow.md" H="$D/skills/_shared/hosts.md" P="$D/skills/draft-plan/SKILL.md" I="$D/skills/ideate/SKILL.md" M="$D/README.md" CL="$D/CHANGELOG.md" C="$D/skills/check-in/SKILL.md" O="$D/skills/check-in/onboarding.md" RD="$D/skills/roadmap/SKILL.md" A="$D/skills/afk/SKILL.md" f a b n s q
