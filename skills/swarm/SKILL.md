@@ -324,8 +324,8 @@ An open feedback hold or goal-change void (workflow rules, Phase ends, "Keep run
 
 It does **not** extend to: a merge whose verdict carries `ci.conclusion` `no_ci`, a `gh pr update-branch` commit, schema migrations, deploys, anything destructive or
 irreversible, force-pushes, or changes touching production credentials. Those need
-explicit per-action confirmation no matter how fast the loop is running, except a preview update the preview grant covers (workflow rules, Consent). **A PR you
-cannot confidently classify is gated, not ordinary.** A PR that adds, edits or removes a `preview-grant:` line or a file-store preview-grant record, or edits a standing grant's text, is never merged under any standing merge grant (workflow rules, Consent).
+explicit per-action confirmation no matter how fast the loop is running, except a preview create or update the preview grant covers (workflow rules, Consent). **A PR you
+cannot confidently classify is gated, not ordinary.** A PR that adds, edits or removes a `preview-grant:` line or a file-store preview-grant record, or edits a standing grant's text, or adds or changes a deploy workflow in a repo an account line can deploy from, or changes which deploy workflow its instructions name, is never merged under any standing merge grant (workflow rules, Consent).
 
 ## Doc deltas vs `/integrator`
 
