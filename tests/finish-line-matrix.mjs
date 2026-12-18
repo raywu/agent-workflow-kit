@@ -7,7 +7,7 @@
 // on CI wait"; workflow rules, Phase ends: no phase follows a CI result). It must fail case C1.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,8 +16,11 @@ import { stateFile } from '../skills/_shared/codex-stop-hook/stop-hook.mjs';
 
 const HOOK_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills', '_shared', 'codex-stop-hook');
 const HOOK = join(HOOK_DIR, 'stop-hook.mjs');
-const PIN = ['decide.mjs', 'stop-hook.mjs'].map((f) => createHash('sha256').update(readFileSync(join(HOOK_DIR, f))).digest('hex')).join('.');
+const PIN = ['decide.mjs', 'stop-hook.mjs', 'turn-guard.mjs'].map((f) => { try { return createHash('sha256').update(readFileSync(join(HOOK_DIR, f))).digest('hex'); } catch { return '0'.repeat(64); } }).join('.');
 const OLD = process.argv.includes('--old');
+const REAL_HOME = process.env.CODEX_HOME || join(process.env.HOME || '/nonexistent', '.codex');
+const TEMP_HOME = mkdtempSync(join(tmpdir(), 'finish-line-home-'));
+mkdirSync(join(TEMP_HOME, '.codex'));
 const NOW = Date.parse('2026-12-13T12:00:00Z');
 const SOON = '2026-12-13T12:20:00Z';
 const PAST = '2026-12-13T11:00:00Z';
@@ -130,13 +133,13 @@ for (const [name, inp, s, wantStop, lanes, opt = {}] of cases) {
 function hook(stdin, pin = PIN) {
   const args = pin === null ? [HOOK] : [HOOK, '--pin', pin];
   const t0 = Date.now();
-  const r = spawnSync(process.execPath, args, { input: stdin, encoding: 'utf8', timeout: 5000 });
+  const r = spawnSync(process.execPath, args, { input: stdin, encoding: 'utf8', timeout: 5000, env: { PATH: process.env.PATH, CODEX_HOME: join(TEMP_HOME, '.codex'), HOME: TEMP_HOME } });
   let out = null;
   try { out = r.stdout === '' ? '' : JSON.parse(r.stdout); } catch { out = null; }
   return { code: r.status, out, ms: Date.now() - t0 };
 }
 
-const ENTRY = 20;
+const ENTRY = 22;
 if (!OLD) {
   const at = (f, sec) => utimesSync(f, sec, sec);
   const repo = () => {
@@ -233,6 +236,10 @@ if (!OLD) {
   if (existsSync(join(unpinned.dir, `${T1}.turn.json`))) bad('E19 entry: UserPromptSubmit with a wrong pin', 'wrote a marker');
   if (stateFile(input({ cwd: root, session_id: `../${T1}` })) !== null) bad('E6 entry', 'stateFile resolved a path-escape session id instead of rejecting it');
   if (stateFile(input({ cwd: join(root, 'sub') })) !== join(root, '.context', 'finish-line', `${T1}.json`)) bad('E1 entry', 'stateFile did not resolve the thread file at the checkout root');
+  let left = [];
+  try { left = readdirSync(join(REAL_HOME, 'kit-turn-guard')).filter((n) => n.startsWith(T1.slice(0, 24))); } catch { left = []; }
+  if (left.length) bad('E23 entry: real Codex home', `${left.length} test note(s) under the real Codex home`);
+  if (!existsSync(join(TEMP_HOME, '.codex', 'kit-turn-guard', `${T1}.t9.other`))) bad('E24 entry: turn check live', 'the hook under test did not use the temporary Codex home');
 }
 
 if (fail === 0) console.log(`OK finish-line-matrix${OLD ? ' (old)' : ''} (${cases.length} cases${OLD ? '' : ` + ${ENTRY + 3} entry checks`})`);
