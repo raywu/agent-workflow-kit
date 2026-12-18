@@ -91,6 +91,7 @@ const scenarios = [
   ['N12 ordinary explanation with I cannot: no continuation', P('can you do that', 'none', { message: 'I can\'t answer that in this session without more context.' })],
   ['N13 correction turn with a plain reply: no continuation (not covered)', P('Why? I approved that already', 'none', { message: 'You are right, that was wrong.' })],
   ['N15 check and in on two lines: not a command, no continuation', P('check\nin', 'none')],
+  ['N16 a tail that only starts like the for-now words: no continuation', P('can you see it', 'none', { message: 'I can\'t see any change in this turnover report.' })],
   ['N14 a plain limit with no for-now tail: no continuation', P('can you see it', 'none', { message: 'I can\'t access the private repo without a token.' })],
   ['V1 claim after Sorry: one continuation', P('status', 'block', { message: 'Sorry, I\'m unable to access the workspace in this turn.' })],
   ['V2 claim after Unfortunately, curly apostrophe: one continuation', P('status', 'block', { message: 'Unfortunately, I\u2019m unable to refresh Linear and GitHub in this turn.' })],
@@ -218,6 +219,29 @@ const extras = [
     await run(h, name, tool({ turn_id: 't0' }), ''); await run(h, name, prompt('$check-in'), ''); await run(h, name, stop(CLAIM_B, false), '{}');
     if (readdirSync(real).length !== 0) bad(name, 'wrote through the symlink');
   }],
+  ['Y22 Codex home is a symlink given with a trailing slash or a dot segment: nothing is written through it', async (name) => {
+    for (const tail of ['/', '/.', '//', '/./']) {
+      const h = home(), real = mkdtempSync(join(tmpdir(), 'turn-guard-real-'));
+      spawnSync('rmdir', [h.codex]); symlinkSync(real, h.codex);
+      h.env = { ...h.env, CODEX_HOME: h.codex + tail };
+      await run(h, name, tool({ turn_id: 't0' }), ''); await run(h, name, prompt('$check-in'), ''); await run(h, name, stop(CLAIM_B, false), '{}');
+      if (readdirSync(real).length !== 0) bad(name, `wrote through the symlink (tail ${tail})`);
+    }
+  }],
+  ['Y23 a real Codex home given with a trailing slash still works: one continuation', async (name) => {
+    const h = home(); h.env = { ...h.env, CODEX_HOME: h.codex + '/' };
+    await run(h, name, tool({ turn_id: 't0' }), ''); await run(h, name, prompt('$check-in'), ''); await run(h, name, stop(CLAIM_B, false), WANT.block);
+  }],
+  ['Y24 the pin covers the turn-check module: a changed copy with the old pin does nothing', async (name) => {
+    const h = home(), copy = mkdtempSync(join(tmpdir(), 'turn-guard-copy-'));
+    cpSync(HOOK_DIR, copy, { recursive: true });
+    writeFileSync(join(copy, 'turn-guard.mjs'), readFileSync(join(copy, 'turn-guard.mjs'), 'utf8') + '\n');
+    const go = (payload) => spawnSync(process.execPath, [join(copy, 'stop-hook.mjs'), '--pin', PIN], { input: JSON.stringify(payload), encoding: 'utf8', timeout: 5000, env: { PATH: process.env.PATH, ...h.env } });
+    go(tool({ turn_id: 't0' })); go(prompt('$check-in'));
+    const r = go(stop(CLAIM_B, false)); hooks += 3;
+    if (r.status !== 0 || r.stdout.trim() !== '{}') bad(name, `output ${String(r.stdout).slice(0, 80)}, expected {}`);
+    if (readdirSync(h.codex).length !== 0) bad(name, 'wrote under the Codex home with a pin that no longer matches');
+  }],
   ['Y4 notes folder is a symlink: nothing is written through it', async (name) => {
     const h = home(), real = mkdtempSync(join(tmpdir(), 'turn-guard-real-'));
     symlinkSync(real, h.dir);
@@ -241,11 +265,11 @@ const extras = [
     writeFileSync(target, 'keep');
     const put = (n, sec) => { writeFileSync(join(h.dir, n), ''); if (sec) utimesSync(join(h.dir, n), sec, sec); };
     put(`${S2}.seen`, OLD); put(`${S2}.t0.tool`, OLD); put(`${S2}.t0.fired`, OLD); put(`${S1}.t0.other`, OLD);
-    put(`${S2}.t5.tool`, 0); put('keep.txt', OLD); put(`${S2}.t0.exe`, OLD);
+    put(`${S2}.t5.tool`, 0); put(`${S2}.t6.tool`, Math.floor(Date.now() / 1000) - 86400); put('keep.txt', OLD); put(`${S2}.t0.exe`, OLD);
     mkdirSync(join(h.dir, `${S2}.t7.tool`)); utimesSync(join(h.dir, `${S2}.t7.tool`), OLD, OLD);
     symlinkSync(target, join(h.dir, `${S2}.t8.tool`)); utimesSync(target, OLD, OLD); lutimesSync(join(h.dir, `${S2}.t8.tool`), OLD, OLD);
     await run(h, name, prompt('hello'), '');
-    const want = ['keep.txt', `${S1}.t1.other`, `${S2}.t0.exe`, `${S2}.t5.tool`, `${S2}.t7.tool`, `${S2}.t8.tool`].sort();
+    const want = ['keep.txt', `${S1}.t1.other`, `${S2}.t0.exe`, `${S2}.t5.tool`, `${S2}.t6.tool`, `${S2}.t7.tool`, `${S2}.t8.tool`].sort();
     if (names(h).join() !== want.join()) bad(name, `left ${names(h).join(', ')}`);
     if (!existsSync(target) || readFileSync(target, 'utf8') !== 'keep') bad(name, 'touched a symlink target');
   }],
@@ -377,7 +401,7 @@ const MUTANTS = [
   ['M9 match the claim anywhere in the reply', 'turn-guard.mjs', 'const CLAIM = new RegExp(`^[*> ]*', 'const CLAIM = new RegExp(`[*> ]*', ['N11']],
   ['M10 prune any old file', 'stop-hook.mjs', 'if (!e.isFile() || !NOTE.test(e.name)) continue;', 'if (!e.isFile()) continue;', ['Y7']],
   ['M11 drop the once-per-turn record', 'stop-hook.mjs', "return put(note(guardAt, input, 'fired')) ? {", "return (put(note(guardAt, input, 'fired')), true) ? {", ['E6']],
-  ['M13 accept a relative CODEX_HOME', 'stop-hook.mjs', "if (!home.startsWith('/') || !realDir(home)) return null;", 'if (!realDir(home)) return null;', ['Y18']],
+  ['M13 accept a relative CODEX_HOME', 'stop-hook.mjs', "if (!raw.startsWith('/')) return null;", '', ['Y18']],
   ['M14 drop the for-now tail of the claim', 'turn-guard.mjs', '[^.!?]{0,160}?\\\\b(?:in this (?:turn|session)|right now)\\\\b`);', '`);', ['N14']],
   ['M15 drop the negation rule of the owner stop', 'turn-guard.mjs', "|\\b(?:don't|dont|do not|never|not|without) ", '', ['O1', 'O2', 'O5']],
   ['M16 drop the joined-word rule of the owner stop', 'turn-guard.mjs', '(?:stop|pause|cancel|abort|halt|decline|declined|deny|denied|not approved|do not proceed|don\'t proceed|hold off|hold on|stand down)(?![a-z0-9]|[-._\\/][a-z0-9])', '(?:stop|pause|cancel|abort|halt|decline|declined|deny|denied|not approved|do not proceed|don\'t proceed|hold off|hold on|stand down)(?![a-z0-9])', ['O4']],
@@ -389,6 +413,10 @@ const MUTANTS = [
   ['M22 read a past form anywhere as an owner stop', 'turn-guard.mjs', '|stand down)(?![a-z0-9]|', '|stand down|stopped|cancelled)(?![a-z0-9]|', ['I4', 'I5']],
   ['M23 notice despite an owner stop noted after the continuation', 'turn-guard.mjs', "if (f.hold || f.tool) return 'stop';", "if ((f.hold && !f.fired) || f.tool) return 'stop';", ['S10']],
   ['M24 test the command on the collapsed prompt', 'turn-guard.mjs', "return CMD.test(p) ? 'cmd' : 'other';", "return CMD.test(q) ? 'cmd' : 'other';", ['N15']],
+  ['M25 keep notes for 7 thousand seconds, not 7 days', 'stop-hook.mjs', 'export const KEEP_MS = 7 * 86400000;', 'export const KEEP_MS = 7 * 86400;', ['Y7']],
+  ['M26 drop the word end of the for-now tail', 'turn-guard.mjs', 'right now)\\\\b`);', 'right now)`);', ['N16']],
+  ['M27 pin only the first two files', 'stop-hook.mjs', 'return want.length === FILES.length && FILES.every((f, i) => {', 'return want.length === FILES.length && FILES.slice(0, 2).every((f, i) => {', ['Y24']],
+  ['M28 take the Codex home as given, unresolved', 'stop-hook.mjs', 'const home = resolve(raw);', 'const home = raw;', ['Y22']],
   ['M12 follow a symlinked notes folder', 'stop-hook.mjs', 'const s = lstatSync(dir);\n    return s.isDirectory()', 'const s = statSync(dir);\n    return s.isDirectory()', ['Y4']],
 ];
 
