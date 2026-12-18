@@ -39,6 +39,7 @@ Only where `hosts.md` binds a Stop hook. The integrator alone writes it, after s
 - Schema `v: 1`: `thread`, `finish` (`ci`, `review`, `merge`, `deploy`), `scope` (`active`, `paused`, `stopped`, `asking`), optional `missing` (capabilities absent this session) and `reviewers {cap, live}` (`live`, optional: the reviewers the sweep knows are still running, including any at a superseded head; capacity counts the larger of `live` and the running review records), and `lanes`: each with `id`, `state`, `head`, and optional `brief` (the current review brief id), `ci {run, head, conclusion, watch_until}` (conclusion `no_ci` for a finished build in a repo with no CI), `review {agent, head, verdict, watch_until, brief}`, `merged {head, commit}` (the PR head and the merge commit), `deploy {target, served}` and `note`. It holds no owner answers: the hook never makes a gated action ready.
 - Turn marker: `.context/finish-line/<thread>.turn.json`, written only by the hook's prompt entry (`hosts.md`, `finish-line-hook`) with the current turn id when the owner's prompt arrives. The hook continues only from a state file written after that marker, in the same turn.
 - The hook reads it as data. It never runs or quotes its text, and its continuation message is fixed text that authorizes nothing. When the file and the store or gh disagree, the store and gh win and the sweep rewrites the file.
+- The hook's turn check (below) keeps its own notes outside the repo and never reads this file.
 
 ## Hook decision table
 
@@ -57,3 +58,28 @@ A host hook follows this order; the first match decides. "Stop" means no continu
 | Otherwise (complete, blocked, waiting past its limit) | Stop |
 
 Per lane, in order: paused → paused; no CI result → waiting; CI head ≠ lane head → reconcile; CI pending inside its watch → waiting (monitor); pending past it or timed out → blocked; cancelled → reconcile; failure → blocked in the hook (the sweep moves it to repair, step 2; a repair the lane's build go covers needs no new go); finish `ci` → complete (`no_ci`: blocked); no review at this head and brief → ready `dispatch-review` (blocked if spawning a role is missing, waiting while live reviewers fill the capacity); review running → waiting; FAIL → blocked; finish `review` → complete; not merged → blocked at the merge gate; merged at a head other than the lane head → reconcile; finish `merge` → complete; no deploy → blocked at the deploy gate; served ≠ the merge commit → blocked; else complete. The hook makes only `dispatch-review` ready; every gated action waits for the sweep (step 5).
+
+## Turn check (optional, for a host hook)
+
+Only where `hosts.md` binds it (`finish-line-hook`). It covers one failure: a turn that ends with no tool attempted, on a check-in command or with a reply that claims something cannot be accessed. It asks once for a real attempt. It never judges the reply, it authorizes nothing, and it cannot force the attempt.
+
+- Notes: empty files in the hook's own folder under the host's home (`hosts.md`), named by the thread id, the turn id and one fixed word: `cmd`, `hold` or `other` (what the owner's prompt was, noted when it arrives), `tool` (a tool was attempted in this turn, noted before the tool runs, so a denied or failed attempt counts), `fired` (the check continued this turn), and `<thread>.seen` (a tool event was noted in this thread). Only a regular file counts; the hook never reads a note's contents, and stores no prompt, reply or path.
+- Check-in command: the whole prompt, apart from case, surrounding white space and one final `.` or `!`, is `$check-in`, `/check-in` or `check in`. A path, a quotation, a question, a file mention before it or a longer sentence is not one.
+- Owner stop: the prompt, with runs of white space read as one space, starts with `no` or `nope`, or contains one of the stop words `stop`, `pause`, `cancel`, `abort`, `halt`, `decline`, `declined`, `deny`, `denied`, `not approved`, `do not proceed`, `don't proceed`, `hold off`, `hold on`, `stand down`, as whole words. A stop word does not count when one of `don't`, `dont`, `do not`, `never`, `not`, `without`, `the`, `a`, `an`, `this`, `that` stands just before it (`don't stop until CI is green`, `fix the stop hook`), or when `-`, `.`, `_` or `/` joins it to other characters (`abort-controller`, `src/stop.ts`). A prompt that is only one of `stopped`, `stopping`, `paused`, `pausing`, `cancelled`, `canceled`, `cancelling`, alone or followed by one of `here`, `now`, `for now`, `this`, `that`, `it`, is an owner stop too (`Cancelled.`, `Stopping here`). A prompt that ends with a question mark is never an owner stop (`Why did you stop?`), so `Can you stop?` leaves the check on. An owner stop wins over a check-in command in the same turn.
+- Access claim: the final reply, after any leading `*`, `>` or spaces and an optional `Sorry`, `Unfortunately`, `Apologies` or `My apologies`, opens with one of these, each with an optional `currently` or `still`: `I'm` or `I am`, then `unable to` or `not able to`, then a verb; `I cannot` or `I can't`, then a verb; `I don't have` or `I do not have`, at most one more word, then `access`; `Tools are unavailable`, `Tools are not available` or `Tools aren't available`, with or without `The`. The verbs are `access`, `reach`, `use`, `run`, `read`, `refresh`, `check`, `open`, `call`, `query`, `execute`, `inspect`, `verify`, `fetch`, `load`, `list`, `see`, `connect to`. The reply must then reach `in this turn`, `in this session` or `right now` within 160 characters and before a `.`, `!` or `?` (a comma or a semicolon does not end the window). Only the first 600 characters of the reply are read. Case, a curly apostrophe and runs of white space aside.
+
+The hook follows this order once the table above has not continued; the first match decides. When the table above continues, its message is the only one and the turn check does nothing.
+
+| Input | Result |
+|---|---|
+| Pin mismatch, an id that fails its format, or no usable notes folder | Stop |
+| The prompt was an owner stop | Stop |
+| A tool attempt is noted for this turn | Stop |
+| Re-entry, or the flag is missing, and the check continued this turn | Stop, and show the owner the fixed notice |
+| Re-entry, or the flag is missing | Stop |
+| No prompt note for this turn | Stop |
+| No tool event noted yet in this thread | Stop |
+| The prompt was a check-in command, or the final reply opens with an access claim | Continue once, with the fixed turn-check message, unless this turn was already continued |
+| Otherwise | Stop |
+
+Limits. The "no tool event noted yet" row keeps the check quiet on a host that reports no tool calls to hooks, so it also leaves uncovered every turn before a thread's first noted tool event. A tool the host does not report (a hosted tool, a call nested inside a code-execution tool) is not noted: a turn that used only such tools can get one needless continuation and one needless notice, which is why both fixed texts say what the hook noted, not what the agent did. After a continuation the agent is asked to read and report only: writes the check-in would have made wait for the owner's next message. An approval is never recognized: a turn that follows one is covered only through the access claim, and a reply that admits a mistake without acting is not covered.
