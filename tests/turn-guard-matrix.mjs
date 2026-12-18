@@ -62,7 +62,7 @@ function home() {
   return { root, codex, dir: join(codex, 'kit-turn-guard'), env: { CODEX_HOME: codex, HOME: root } };
 }
 
-// [id and name, { prior, prompts, tools, message, active, want, then: { tools, active, want }, plant, loose }]
+// [id and name, { prior, prompts, tools, message, active, want, then: { tools, prompt, active, want }, plant, loose }]
 // prior: a tool event in an earlier turn of this session (true), of another session ('other'), or none (false).
 const P = (prompts, want, over = {}) => ({ prior: true, prompts: [].concat(prompts), tools: 0, message: DONE, active: false, want, ...over });
 const scenarios = [
@@ -90,6 +90,7 @@ const scenarios = [
   ['N11 plain reply that quotes the claim later on: no continuation', P('why did that fail', 'none', { message: 'Codex sometimes says "I\'m unable to access the workspace in this turn" without trying.' })],
   ['N12 ordinary explanation with I cannot: no continuation', P('can you do that', 'none', { message: 'I can\'t answer that in this session without more context.' })],
   ['N13 correction turn with a plain reply: no continuation (not covered)', P('Why? I approved that already', 'none', { message: 'You are right, that was wrong.' })],
+  ['N15 check and in on two lines: not a command, no continuation', P('check\nin', 'none')],
   ['N14 a plain limit with no for-now tail: no continuation', P('can you see it', 'none', { message: 'I can\'t access the private repo without a token.' })],
   ['V1 claim after Sorry: one continuation', P('status', 'block', { message: 'Sorry, I\'m unable to access the workspace in this turn.' })],
   ['V2 claim after Unfortunately, curly apostrophe: one continuation', P('status', 'block', { message: 'Unfortunately, I\u2019m unable to refresh Linear and GitHub in this turn.' })],
@@ -110,6 +111,7 @@ const scenarios = [
   ['O4 stop words joined into identifiers and paths are an ordinary prompt: the check stays on', P('abort-controller cleanup in src/stop.ts', 'block', { message: straight(CLAIM_A) })],
   ['O5 no-op is not a no: the check stays on', P('no-op change, dont cancel the run', 'block', { message: straight(CLAIM_A) })],
   ['S8 owner says hold on: no continuation', P('hold on', 'none', { message: CLAIM_A })],
+  ['S10 owner stop noted after the check continued: no notice, no continuation', P('$check-in', 'block', { message: CLAIM_B, then: { tools: 0, prompt: 'stop', want: 'none' } })],
   ['S9 a plain stop inside a longer message still counts: no continuation', P('ok, stop for now', 'none', { message: CLAIM_A })],
   ['Q1 a question about a stop is not an owner stop: the check stays on', P('Why did you stop?', 'block', { message: straight(CLAIM_A) })],
   ['Q2 a question about the claim: the check stays on', P('Why can\'t you check it?', 'block', { message: straight(CLAIM_B) })],
@@ -189,6 +191,7 @@ async function scenario([name, s]) {
   await run(h, name, stop(s.message, s.active), WANT[s.want]);
   if (s.then) {
     for (let i = 0; i < s.then.tools; i++) await run(h, name, tool(), '');
+    if (s.then.prompt) await run(h, name, prompt(s.then.prompt), '');
     await run(h, name, stop(s.message, 'active' in s.then ? s.then.active : true), WANT[s.then.want]);
   }
   clean(h, name, s.loose);
@@ -384,6 +387,8 @@ const MUTANTS = [
   ['M20 drop the white-space collapse of the prompt', 'turn-guard.mjs', "const q = p.replace(/\\s+/g, ' ');", 'const q = p;', ['W1', 'W2']],
   ['M21 drop the past forms of the owner stop', 'turn-guard.mjs', ' || DONE.test(q))', ')', ['I1', 'I2', 'I3']],
   ['M22 read a past form anywhere as an owner stop', 'turn-guard.mjs', '|stand down)(?![a-z0-9]|', '|stand down|stopped|cancelled)(?![a-z0-9]|', ['I4', 'I5']],
+  ['M23 notice despite an owner stop noted after the continuation', 'turn-guard.mjs', "if (f.hold || f.tool) return 'stop';", "if ((f.hold && !f.fired) || f.tool) return 'stop';", ['S10']],
+  ['M24 test the command on the collapsed prompt', 'turn-guard.mjs', "return CMD.test(p) ? 'cmd' : 'other';", "return CMD.test(q) ? 'cmd' : 'other';", ['N15']],
   ['M12 follow a symlinked notes folder', 'stop-hook.mjs', 'const s = lstatSync(dir);\n    return s.isDirectory()', 'const s = statSync(dir);\n    return s.isDirectory()', ['Y4']],
 ];
 
