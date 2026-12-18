@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
 import { closeSync, constants, existsSync, fstatSync, lstatSync, lutimesSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, unlinkSync, writeSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const MAX_BYTES = 65536;
@@ -85,8 +85,10 @@ function markTurn(input, dir) {
 
 export function guardDir(input, env = process.env) {
   if (!input || typeof input.session_id !== 'string' || !UUID.test(input.session_id)) return null;
-  const home = env.CODEX_HOME || (env.HOME ? join(env.HOME, '.codex') : '');
-  if (!home.startsWith('/') || !realDir(home)) return null;
+  const raw = env.CODEX_HOME || (env.HOME ? join(env.HOME, '.codex') : '');
+  if (!raw.startsWith('/')) return null;
+  const home = resolve(raw);
+  if (!realDir(home)) return null;
   const dir = join(home, GUARD_DIR);
   try { mkdirSync(dir, { mode: 0o700 }); } catch { }
   try {
