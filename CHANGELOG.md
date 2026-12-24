@@ -2,6 +2,11 @@
 
 Each version lists what changed for you, the files it touched (a fork that edited them should expect merge conflicts there) and how to upgrade. `<kit>` is the path of your checkout; the install paths are README "Place the kit".
 
+## Unreleased
+
+### Changed
+- Check-in: the interview builds its list of what needs you from every page and source before it asks, reads every comment of an issue waiting on you (not only the last five), counts each open decision on an issue as its own question, never says nothing needs your input after an incomplete read, and before it ends accounts for each item as asked, listed or resolved, so a missed question is asked and a repeated one is named; a question batch cut off, or not confirmed delivered, is checked and then asked once (`skills/check-in/SKILL.md`, Steps 2 and 7; `tests/swarm-check.sh`).
+
 ## v0.6.0
 
 ### Changed
